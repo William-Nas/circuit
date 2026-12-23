@@ -123,6 +123,7 @@ export default function Home() {
   const [payments, setPayments] = useState<Payment[]>(initialPayments);
   const [deliveries, setDeliveries] = useState<Delivery[]>(initialDeliveries);
   const [loaded, setLoaded] = useState(false);
+  const [mode, setMode] = useState<"supabase" | "local" | "loading">("loading");
   const [splash, setSplash] = useState(true);
   const [query, setQuery] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -144,35 +145,59 @@ export default function Home() {
   const [userStatus, setUserStatus] = useState("Active");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    async function load() {
+      let nextMode: "supabase" | "local" = "local";
       try {
-        const saved = window.localStorage.getItem("circuit-data");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setCustomers(parsed.customers ?? initialCustomers);
-          setBills(parsed.bills ?? initialBills);
-          setPayments(parsed.payments ?? initialPayments);
-          setDeliveries(parsed.deliveries ?? initialDeliveries);
+        const response = await fetch("/api/circuit", { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          if (cancelled) return;
+          setCustomers(data.customers ?? initialCustomers);
+          setBills(data.bills ?? initialBills);
+          setPayments(data.payments ?? initialPayments);
+          setDeliveries(data.deliveries ?? initialDeliveries);
+          nextMode = "supabase";
+        } else if (response.status !== 503) {
+          console.error("Could not load data from the database", response.status);
+          if (!cancelled) setToast("Could not load data from the database. Showing saved records.");
         }
       } catch (error) {
-        console.error("Could not load saved CIRCUIT data", error);
-        setToast("Saved data could not be loaded. Showing sample records.");
-      } finally {
-        setLoaded(true);
+        console.error("Could not reach the CIRCUIT database", error);
+        if (!cancelled) setToast("Could not load data from the database. Showing saved records.");
       }
-    }, 0);
-    return () => window.clearTimeout(timer);
+      if (cancelled) return;
+      if (nextMode === "local") {
+        try {
+          const saved = window.localStorage.getItem("circuit-data");
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            setCustomers(parsed.customers ?? initialCustomers);
+            setBills(parsed.bills ?? initialBills);
+            setPayments(parsed.payments ?? initialPayments);
+            setDeliveries(parsed.deliveries ?? initialDeliveries);
+          }
+        } catch (error) {
+          console.error("Could not load saved CIRCUIT data", error);
+          setToast("Saved data could not be loaded. Showing sample records.");
+        }
+      }
+      setMode(nextMode);
+      setLoaded(true);
+    }
+    load();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || mode !== "local") return;
     try {
       window.localStorage.setItem("circuit-data", JSON.stringify({ customers, bills, payments, deliveries }));
     } catch (error) {
       console.error("Could not save CIRCUIT data", error);
       window.setTimeout(() => setToast("Changes could not be saved in this browser."), 0);
     }
-  }, [customers, bills, payments, deliveries, loaded]);
+  }, [customers, bills, payments, deliveries, loaded, mode]);
 
   useEffect(() => {
     if (!toast) return;
@@ -198,12 +223,24 @@ export default function Home() {
     setToast(message);
   }
 
+  async function api<T>(action: string, payload: Record<string, unknown>): Promise<T | null> {
+    if (mode !== "supabase") return null;
+    const response = await fetch("/api/circuit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "The database request failed.");
+    return body as T;
+  }
+
   function openCustomer(customer?: Customer) {
     setEditing(customer ?? null);
     setModal("customer");
   }
 
-  function saveCustomer(event: FormEvent<HTMLFormElement>) {
+  async function saveCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const customer: Customer = {
@@ -216,18 +253,30 @@ export default function Home() {
       status: editing?.status ?? "Active",
     };
     if (!customer.name || !customer.phone) return;
-    setCustomers((current) => editing ? current.map((item) => item.id === editing.id ? customer : item) : [customer, ...current]);
-    setModal(null);
-    showToast(editing ? "Customer details updated." : "Customer added successfully.");
+    try {
+      const result = await api<{ customer: Customer }>("saveCustomer", { customer });
+      const record = result?.customer ?? customer;
+      setCustomers((current) => editing ? current.map((item) => item.id === editing.id ? record : item) : [record, ...current]);
+      setModal(null);
+      showToast(editing ? "Customer details updated." : "Customer added successfully.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not save customer.");
+    }
   }
 
-  function toggleCustomer(customer: Customer) {
-    const next = customer.status === "Active" ? "Inactive" : "Active";
-    setCustomers((current) => current.map((item) => item.id === customer.id ? { ...item, status: next } : item));
-    showToast(`${customer.name} marked ${next.toLowerCase()}.`);
+  async function toggleCustomer(customer: Customer) {
+    const next: Customer["status"] = customer.status === "Active" ? "Inactive" : "Active";
+    try {
+      const result = await api<{ customer: Customer }>("toggleCustomer", { id: customer.id, status: next });
+      const record = result?.customer ?? { ...customer, status: next };
+      setCustomers((current) => current.map((item) => item.id === customer.id ? record : item));
+      showToast(`${customer.name} marked ${next.toLowerCase()}.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not update customer.");
+    }
   }
 
-  function createBill(event: FormEvent<HTMLFormElement>) {
+  async function createBill(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const customerId = String(form.get("customer"));
@@ -242,43 +291,61 @@ export default function Home() {
       dueDate: String(form.get("dueDate")),
       createdAt: today,
     };
-    setBills((current) => [bill, ...current]);
-    setModal(null);
-    showToast(`${bill.id} created successfully.`);
+    try {
+      const result = await api<{ bill: Bill }>("createBill", { bill });
+      const record = result?.bill ?? bill;
+      setBills((current) => [record, ...current]);
+      setModal(null);
+      showToast(`${record.id} created successfully.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not create invoice.");
+    }
   }
 
-  function recordPayment(event: FormEvent<HTMLFormElement>) {
+  async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const billId = String(form.get("bill"));
     const bill = bills.find((item) => item.id === billId);
     const amount = Number(form.get("amount"));
+    const method = String(form.get("method")) as Payment["method"];
     if (!bill || amount <= 0 || amount > bill.amount - bill.paidAmount) {
       showToast("Enter an amount up to the remaining invoice balance.");
       return;
     }
-    const payment: Payment = {
-      id: `TXN-${String(Date.now()).slice(-5)}`,
-      customerId: bill.customerId,
-      billId: bill.id,
-      amount,
-      method: String(form.get("method")) as Payment["method"],
-      date: new Date().toISOString().slice(0, 10),
-      recordedBy: "Admin",
-    };
-    setPayments((current) => [payment, ...current]);
-    setBills((current) => current.map((item) => item.id === bill.id ? { ...item, paidAmount: item.paidAmount + amount } : item));
-    setModal(null);
-    showToast(`Payment of ${money(amount)} recorded.`);
+    try {
+      const result = await api<{ payment: Payment; bill: Bill }>("recordPayment", { billId: bill.id, amount, method, recordedBy: "Admin" });
+      const payment: Payment = result?.payment ?? {
+        id: `TXN-${String(Date.now()).slice(-5)}`,
+        customerId: bill.customerId,
+        billId: bill.id,
+        amount,
+        method,
+        date: new Date().toISOString().slice(0, 10),
+        recordedBy: "Admin",
+      };
+      const updatedBill: Bill = result?.bill ?? { ...bill, paidAmount: bill.paidAmount + amount };
+      setPayments((current) => [payment, ...current]);
+      setBills((current) => current.map((item) => item.id === bill.id ? updatedBill : item));
+      setModal(null);
+      showToast(`Payment of ${money(amount)} recorded.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not record payment.");
+    }
   }
 
-  function sendMessage(schedule = false) {
+  async function sendMessage(schedule = false) {
     const template = templates[selectedTemplate];
     const chosen = customerById.get(messageCustomer);
     const recipient = recipientMode === "Area customers" ? `${messageArea} · ${customers.filter((c) => c.area === messageArea && c.status === "Active").length} customers` : recipientMode === "Selected customer" ? chosen?.name ?? "Selected customer" : `All customers · ${customers.filter((c) => c.status === "Active").length} customers`;
     const entry: Delivery = { id: `MSG-${String(Date.now()).slice(-4)}`, template: template.title, recipient, date: schedule ? "Scheduled for tomorrow" : "Just now", status: schedule ? "Scheduled" : "Sent" };
-    setDeliveries((current) => [entry, ...current]);
-    showToast(schedule ? "Message scheduled successfully." : "Message sent to the delivery queue.");
+    try {
+      const result = await api<{ delivery: Delivery }>("createDelivery", { delivery: entry });
+      setDeliveries((current) => [result?.delivery ?? entry, ...current]);
+      showToast(schedule ? "Message scheduled successfully." : "Message sent to the delivery queue.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not log message.");
+    }
   }
 
   function exportReport(format: "csv" | "excel") {
@@ -360,7 +427,7 @@ export default function Home() {
         {page === "Settings" && <SettingsPage onSave={() => { setSettingsSaved(true); showToast("Company settings saved."); }} saved={settingsSaved} />}
         {page === "Users" && <UsersPage role={userRole} setRole={setUserRole} status={userStatus} setStatus={setUserStatus} onInvite={() => showToast("Invite link copied to clipboard.")} />}
       </div>
-      <footer className="page-footer"><span>© 2025 CIRCUIT Operations</span><span><span className="online-dot" /> All systems operational</span></footer>
+      <footer className="page-footer"><span>© 2026 CIRCUIT Operations</span><span><span className="online-dot" /> {mode === "supabase" ? "Database connected" : "Demo mode · saved in this browser"}</span></footer>
     </main>
 
     {modal === "customer" && <Modal title={editing ? "Edit customer" : "Add a customer"} onClose={() => setModal(null)}>
