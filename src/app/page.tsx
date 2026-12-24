@@ -352,7 +352,7 @@ function ClientPortal({ user, customers, bills, payments, loaded, mode, theme, o
         <div className="breadcrumb"><span>Client portal</span><Icon name="chevron" size={13} /><strong>My account</strong></div>
         <div className="topbar-actions">
           <button className="icon-button theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
-          <button className="top-profile" onClick={onSignOut}><span>Log out</span><Icon name="logout" size={14} /></button>
+          <button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={onSignOut}><Icon name="logout" size={18} /><span>Log out</span></button>
         </div>
       </header>
       <div className="page-wrap">
@@ -801,6 +801,7 @@ export default function Home() {
           <label className="global-search"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search customers, areas or reference..." aria-label="Search" /><kbd>⌘ K</kbd></label>
           <button className="icon-button theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
           <div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotifyOpen(!notifyOpen)}><Icon name="bell" size={19} /><i /></button>{notifyOpen && <div className="notification-popover"><strong>Notifications</strong><p><span className="notification-dot" />3 bills are due this week</p><p><span className="notification-dot lime-dot" />Central Area route is 82% complete</p></div>}</div>
+          <button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><Icon name="logout" size={18} /><span>Log out</span></button>
           <button className="top-profile" onClick={() => choosePage("Settings")}><div className="avatar avatar-small">{displayInitials}</div><span>{displayName}</span><Icon name="chevron" size={14} /></button>
         </div>
       </header>

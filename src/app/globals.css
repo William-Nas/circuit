@@ -138,6 +138,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .top-profile { display: flex; align-items: center; gap: 8px; padding: 3px 0 3px 12px; border: 0; border-left: 1px solid var(--line); color: var(--text-soft); background: transparent; font-size: 11px; font-weight: 600; }
 .avatar-small { width: 29px; height: 29px; font-size: 9px; }
 .top-profile > svg { color: var(--faint); }
+.logout-button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text-soft); background: transparent; font-size: 12px; font-weight: 600; }
+.logout-button:hover { color: var(--gold-bright); border-color: var(--gold-deep); background: #e0b24a12; }
+.logout-button svg { color: var(--gold); }
 .mobile-menu { display: none; }
 .page-wrap { width: 100%; max-width: 1500px; flex: 1; margin: 0 auto; padding: 30px 35px 36px; }
 .page-heading { display: flex; min-height: 76px; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
@@ -626,6 +629,8 @@ td strong { color: var(--text); font-size: 10px; font-weight: 650; }
   .theme-toggle { width: 32px; height: 32px; }
   .top-profile { gap: 0; padding-left: 7px; }
   .top-profile > span, .top-profile > svg { display: none; }
+  .logout-button span { display: none; }
+  .logout-button { padding: 0 8px; }
   .avatar-small { width: 28px; height: 28px; }
   .page-wrap { padding: 22px 15px 28px; }
   .page-heading { min-height: 80px; gap: 10px; margin-bottom: 15px; }
