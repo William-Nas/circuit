@@ -104,6 +104,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .profile-menu { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; padding: 2px 6px 2px; border: 0; color: var(--sidebar-text); background: none; text-align: left; }
 .profile-logout { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 8px; color: var(--sidebar-muted); background: transparent; transition: background .15s, color .15s; }
 .profile-logout:hover { color: var(--gold-bright); background: #e0b24a1f; }
+.copy-button { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; }
+.copy-button:hover { color: var(--gold-bright); background: #e0b24a18; }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid #f0cf8066; border-radius: 50%; color: var(--on-gold); background: linear-gradient(140deg, var(--gold-bright), var(--gold-deep)); font-size: 10px; font-weight: 800; box-shadow: 0 3px 10px #00000055; }
 .profile-copy { flex: 1; }
 .profile-copy strong, .profile-copy span { display: block; }
@@ -133,6 +135,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .notification-popover { position: absolute; top: 46px; right: -24px; width: 270px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 18px 44px #00000040; }
 .notification-popover > strong { display: block; margin-bottom: 11px; color: var(--text); font-size: 12px; }
 .notification-popover p { display: flex; align-items: center; gap: 8px; margin: 9px 0 0; color: var(--muted); font-size: 11px; }
+.notification-link { cursor: pointer; }
+.notification-link:hover { color: var(--gold-bright); }
 .notification-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
 .lime-dot { background: var(--gold); }
 .top-profile { display: flex; align-items: center; gap: 8px; padding: 3px 0 3px 12px; border: 0; border-left: 1px solid var(--line); color: var(--text-soft); background: transparent; font-size: 11px; font-weight: 600; }
