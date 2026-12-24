@@ -16,7 +16,8 @@ import {
 } from "./data";
 
 type PageKey = "Dashboard" | "Customers" | "Billing" | "Payments" | "WhatsApp" | "Areas" | "Reports" | "Settings" | "Users";
-type IconName = "grid" | "users" | "receipt" | "wallet" | "message" | "chart" | "settings" | "map" | "bell" | "search" | "plus" | "arrow" | "calendar" | "download" | "more" | "clock" | "check" | "leaf" | "truck" | "close" | "edit" | "eye" | "send" | "chevron" | "filter" | "menu" | "logout";
+type AuthUser = { id: string; email: string; name: string };
+type IconName = "grid" | "users" | "receipt" | "wallet" | "message" | "chart" | "settings" | "map" | "bell" | "search" | "plus" | "arrow" | "calendar" | "download" | "more" | "clock" | "check" | "leaf" | "truck" | "close" | "edit" | "eye" | "send" | "chevron" | "filter" | "menu" | "logout" | "sun" | "moon";
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -47,6 +48,8 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     filter: <><path d="M4 7h16M7 12h10M10 17h4" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+    moon: <><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
@@ -101,15 +104,128 @@ function Logo({ small = false }: { small?: boolean }) {
   </div>;
 }
 
+function GarbageTruck() {
+  return <svg className="truck-svg" viewBox="0 0 270 132" aria-hidden="true">
+    <defs>
+      <linearGradient id="truckGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#fbe3a0" /><stop offset="48%" stopColor="#d9a740" /><stop offset="100%" stopColor="#8d6414" /></linearGradient>
+      <linearGradient id="truckCab" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#2e271b" /><stop offset="100%" stopColor="#0b0906" /></linearGradient>
+    </defs>
+    <g className="truck-speed" stroke="#eec66a" strokeWidth="2.4" strokeLinecap="round">
+      <line x1="4" y1="48" x2="42" y2="48" /><line x1="-4" y1="64" x2="28" y2="64" /><line x1="12" y1="80" x2="36" y2="80" />
+    </g>
+    <g className="truck-puffs" fill="#d9c9a5">
+      <circle cx="196" cy="72" r="6" /><circle cx="210" cy="60" r="8" /><circle cx="226" cy="46" r="10" />
+    </g>
+    <rect x="48" y="32" width="152" height="60" rx="9" fill="url(#truckGold)" />
+    <rect x="48" y="32" width="152" height="10" rx="5" fill="#ffffff33" />
+    <g stroke="#7a560f" strokeOpacity=".32" strokeWidth="2">
+      <line x1="76" y1="40" x2="76" y2="86" /><line x1="134" y1="40" x2="134" y2="86" /><line x1="162" y1="40" x2="162" y2="86" />
+    </g>
+    <circle cx="105" cy="63" r="16" fill="#14110b" stroke="#f6d27c" strokeWidth="1.6" />
+    <path d="M112 53c-9 0-14 4.5-14 11a5 5 0 0 0 5 5c6.5 0 10.5-6.5 9-16Z" fill="#f6d27c" />
+    <path d="M200 42h26l24 28v22a4 4 0 0 1-4 4h-46Z" fill="url(#truckCab)" stroke="#eec66a" strokeOpacity=".55" strokeWidth="1.6" />
+    <path d="M208 49h14l15 17h-29Z" fill="#9fd4ff" opacity=".88" />
+    <rect x="238" y="78" width="9" height="8" rx="2" fill="#f6d27c" />
+    <rect x="38" y="91" width="208" height="9" rx="4.5" fill="#0a0806" />
+    {[82, 208].map((cx) => <g key={cx} className="truck-wheel" style={{ transformOrigin: `${cx}px 101px` }}>
+      <circle cx={cx} cy="101" r="17" fill="#0a0806" stroke="#eec66a" strokeWidth="4" />
+      <circle cx={cx} cy="101" r="5" fill="#f6d27c" />
+      <g stroke="#eec66a" strokeWidth="2" strokeLinecap="round"><line x1={cx} y1="87" x2={cx} y2="95" /><line x1={cx} y1="107" x2={cx} y2="115" /><line x1={cx - 14} y1="101" x2={cx - 6} y2="101" /><line x1={cx + 6} y1="101" x2={cx + 14} y2="101" /></g>
+    </g>)}
+  </svg>;
+}
+
 function Splash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const timer = window.setTimeout(onDone, 1450);
+    const timer = window.setTimeout(onDone, 2750);
     return () => window.clearTimeout(timer);
   }, [onDone]);
   return <div className="splash">
-    <div className="splash-orb splash-orb-one" /><div className="splash-orb splash-orb-two" />
-    <div className="splash-content"><div className="splash-symbol"><Icon name="leaf" size={46} /><Icon name="truck" size={34} /></div><Logo /><p>Cleaner Routes. Smarter Collections.</p><div className="loading-track"><span /></div></div>
-    <svg className="city-silhouette" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 113h65V69h24v44h27V45h42v68h28V83h42v30h28V31h30v82h20V61h48v52h36V50h23v63h44V81h53v32h32V19h35v94h25V57h49v56h30V35h28v78h42V73h43v40h35V42h29v71h53V63h34v50h40V26h33v87h33V72h45v41h27V48h39v65h28V87h55v26h44v77H0z" fill="#061e11" /><path d="M0 151h143v-37h54v37h94v-46h43v46h96v-29h57v29h79v-41h46v41h95v-26h55v26h93v-47h42v47h100v-34h47v34h92v-49h40v49h101v-24h58v24h105v39H0z" fill="#04180e" /></svg>
+    <div className="splash-glow" />
+    <div className="splash-sparkles"><i /><i /><i /><i /><i /><i /></div>
+    <div className="splash-top">
+      <div className="splash-logo"><div className="brand-mark"><Icon name="leaf" size={30} /></div><strong>CIRCUIT</strong></div>
+      <p className="splash-tagline">Cleaner Routes. Smarter Collections.</p>
+    </div>
+    <div className="splash-road"><div className="splash-truck"><GarbageTruck /></div></div>
+    <svg className="city-silhouette" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 113h65V69h24v44h27V45h42v68h28V83h42v30h28V31h30v82h20V61h48v52h36V50h23v63h44V81h53v32h32V19h35v94h25V57h49v56h30V35h28v78h42V73h43v40h35V42h29v71h53V63h34v50h40V26h33v87h33V72h45v41h27V48h39v65h28V87h55v26h44v77H0z" /><path d="M0 151h143v-37h54v37h94v-46h43v46h96v-29h57v29h79v-41h46v41h95v-26h55v26h93v-47h42v47h100v-34h47v34h92v-49h40v49h101v-24h58v24h105v39H0z" /></svg>
+    <div className="splash-loading"><div className="loading-track"><span /></div><small>Preparing your routes...</small></div>
+  </div>;
+}
+
+function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated: (user: AuthUser) => void; theme: "light" | "dark"; onToggleTheme: () => void }) {
+  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function switchMode(next: "signIn" | "signUp") {
+    setMode(next);
+    setError("");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: mode, name, email, password }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.user) {
+        setError(body.error || "Could not complete the request. Try again.");
+        return;
+      }
+      onAuthenticated(body.user as AuthUser);
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="auth-page">
+    <button type="button" className="icon-button auth-theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
+    <div className="auth-orb auth-orb-one" /><div className="auth-orb auth-orb-two" />
+    <div className="auth-frame">
+      <section className="auth-brand-panel">
+        <Logo />
+        <span className="auth-tag"><Icon name="leaf" size={13} /> WASTE COLLECTION OPERATIONS</span>
+        <h1>Cleaner Routes.<br />Smarter Collections.</h1>
+        <p>One workspace for customer records, monthly billing, payments, route updates and WhatsApp messages.</p>
+        <ul className="auth-points">
+          <li><span><Icon name="check" size={14} /></span>Track customers and collection areas</li>
+          <li><span><Icon name="receipt" size={14} /></span>Create bills and record payments</li>
+          <li><span><Icon name="message" size={14} /></span>Send WhatsApp updates to customers</li>
+        </ul>
+        <svg className="city-silhouette" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 113h65V69h24v44h27V45h42v68h28V83h42v30h28V31h30v82h20V61h48v52h36V50h23v63h44V81h53v32h32V19h35v94h25V57h49v56h30V35h28v78h42V73h43v40h35V42h29v71h53V63h34v50h40V26h33v87h33V72h45v41h27V48h39v65h28V87h55v26h44v77H0z" fill="#061e11" /><path d="M0 151h143v-37h54v37h94v-46h43v46h96v-29h57v29h79v-41h46v41h95v-26h55v26h93v-47h42v47h100v-34h47v34h92v-49h40v49h101v-24h58v24h105v39H0z" fill="#04180e" /></svg>
+      </section>
+      <section className="auth-card">
+        <div className="auth-tabs" role="tablist" aria-label="Account access">
+          <button type="button" role="tab" aria-selected={mode === "signIn"} className={`auth-tab ${mode === "signIn" ? "auth-tab-active" : ""}`} onClick={() => switchMode("signIn")}>Log in</button>
+          <button type="button" role="tab" aria-selected={mode === "signUp"} className={`auth-tab ${mode === "signUp" ? "auth-tab-active" : ""}`} onClick={() => switchMode("signUp")}>Create account</button>
+        </div>
+        <div className="auth-card-head">
+          <p className="eyebrow">CIRCUIT WORKSPACE</p>
+          <h2>{mode === "signIn" ? "Welcome back" : "Create your account"}</h2>
+          <p>{mode === "signIn" ? "Log in to open your operations dashboard." : "Sign up to start managing routes, bills and customers."}</p>
+        </div>
+        <form className="auth-form" onSubmit={submit}>
+          {mode === "signUp" && <label className="auth-field"><span>Full name</span><input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" placeholder="e.g. Ada Nwosu" required minLength={2} /></label>}
+          <label className="auth-field"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="name@company.com" required /></label>
+          <label className="auth-field"><span>Password</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "signIn" ? "current-password" : "new-password"} placeholder="At least 6 characters" required minLength={6} /></label>
+          {error && <p className="auth-error" role="alert"><Icon name="bell" size={15} />{error}</p>}
+          <button type="submit" className="auth-submit" disabled={busy}>{busy ? "Please wait..." : mode === "signIn" ? "Log in" : "Create account"}<Icon name="arrow" size={16} /></button>
+        </form>
+        <p className="auth-switch">{mode === "signIn" ? "New to CIRCUIT?" : "Already have an account?"} <button type="button" onClick={() => switchMode(mode === "signIn" ? "signUp" : "signIn")}>{mode === "signIn" ? "Create an account" : "Log in"}</button></p>
+      </section>
+    </div>
   </div>;
 }
 
@@ -127,6 +243,10 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<"supabase" | "local" | "loading">("loading");
   const [splash, setSplash] = useState(true);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [query, setQuery] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [areaFilter, setAreaFilter] = useState("All areas");
@@ -147,51 +267,95 @@ export default function Home() {
   const [userStatus, setUserStatus] = useState("Active");
   const [whatsappConnected, setWhatsappConnected] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      let nextMode: "supabase" | "local" = "local";
+  async function loadData() {
+    let nextMode: "supabase" | "local" = "local";
+    try {
+      const response = await fetch("/api/circuit", { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        setCustomers(data.customers ?? initialCustomers);
+        setBills(data.bills ?? initialBills);
+        setPayments(data.payments ?? initialPayments);
+        setDeliveries(data.deliveries ?? initialDeliveries);
+        setWhatsappConnected(Boolean(data.whatsapp?.connected));
+        nextMode = "supabase";
+      } else if (response.status === 401) {
+        setUser(null);
+        setMode("local");
+        setLoaded(true);
+        return;
+      } else if (response.status !== 503) {
+        console.error("Could not load data from the database", response.status);
+        setToast("Could not load data from the database. Showing saved records.");
+      }
+    } catch (error) {
+      console.error("Could not reach the CIRCUIT database", error);
+      setToast("Could not load data from the database. Showing saved records.");
+    }
+    if (nextMode === "local") {
       try {
-        const response = await fetch("/api/circuit", { cache: "no-store" });
-        if (response.ok) {
-          const data = await response.json();
-          if (cancelled) return;
-          setCustomers(data.customers ?? initialCustomers);
-          setBills(data.bills ?? initialBills);
-          setPayments(data.payments ?? initialPayments);
-          setDeliveries(data.deliveries ?? initialDeliveries);
-          setWhatsappConnected(Boolean(data.whatsapp?.connected));
-          nextMode = "supabase";
-        } else if (response.status !== 503) {
-          console.error("Could not load data from the database", response.status);
-          if (!cancelled) setToast("Could not load data from the database. Showing saved records.");
+        const saved = window.localStorage.getItem("circuit-data");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setCustomers(parsed.customers ?? initialCustomers);
+          setBills(parsed.bills ?? initialBills);
+          setPayments(parsed.payments ?? initialPayments);
+          setDeliveries(parsed.deliveries ?? initialDeliveries);
         }
       } catch (error) {
-        console.error("Could not reach the CIRCUIT database", error);
-        if (!cancelled) setToast("Could not load data from the database. Showing saved records.");
+        console.error("Could not load saved CIRCUIT data", error);
+        setToast("Saved data could not be loaded. Showing sample records.");
+      }
+    }
+    setMode(nextMode);
+    setLoaded(true);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function start() {
+      let configured = false;
+      let sessionUser: AuthUser | null = null;
+      try {
+        const response = await fetch("/api/auth", { cache: "no-store" });
+        const auth = await response.json();
+        configured = Boolean(auth?.configured);
+        sessionUser = (auth?.user as AuthUser | null) ?? null;
+      } catch (error) {
+        console.error("Could not check the sign-in state", error);
       }
       if (cancelled) return;
-      if (nextMode === "local") {
-        try {
-          const saved = window.localStorage.getItem("circuit-data");
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            setCustomers(parsed.customers ?? initialCustomers);
-            setBills(parsed.bills ?? initialBills);
-            setPayments(parsed.payments ?? initialPayments);
-            setDeliveries(parsed.deliveries ?? initialDeliveries);
-          }
-        } catch (error) {
-          console.error("Could not load saved CIRCUIT data", error);
-          setToast("Saved data could not be loaded. Showing sample records.");
-        }
+      setAuthRequired(configured);
+      setUser(sessionUser);
+      setAuthReady(true);
+      if (configured && !sessionUser) {
+        setMode("local");
+        setLoaded(true);
+        return;
       }
-      setMode(nextMode);
-      setLoaded(true);
+      loadData();
     }
-    load();
+    start();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("circuit-theme");
+      if (saved === "light" || saved === "dark") setTheme(saved);
+    } catch (error) {
+      console.error("Could not read the saved theme", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("circuit-theme", theme);
+    } catch (error) {
+      console.error("Could not save the theme", error);
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (!loaded || mode !== "local") return;
@@ -235,8 +399,36 @@ export default function Home() {
       body: JSON.stringify({ action, ...payload }),
     });
     const body = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      setUser(null);
+      throw new Error("Your session has ended. Log in again.");
+    }
     if (!response.ok) throw new Error(body.error || "The database request failed.");
     return body as T;
+  }
+
+  function handleAuthenticated(nextUser: AuthUser) {
+    setUser(nextUser);
+    setLoaded(false);
+    setMode("loading");
+    setPage("Dashboard");
+    loadData();
+  }
+
+  async function signOut() {
+    try {
+      await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "signOut" }),
+      });
+    } catch (error) {
+      console.error("Could not sign out", error);
+    }
+    setUser(null);
+    setMobileNav(false);
+    setNotifyOpen(false);
+    setLoaded(false);
   }
 
   function openCustomer(customer?: Customer) {
@@ -318,7 +510,7 @@ export default function Home() {
       return;
     }
     try {
-      const result = await api<{ payment: Payment; bill: Bill }>("recordPayment", { billId: bill.id, amount, method, recordedBy: "Admin" });
+      const result = await api<{ payment: Payment; bill: Bill }>("recordPayment", { billId: bill.id, amount, method, recordedBy: displayName });
       const payment: Payment = result?.payment ?? {
         id: `TXN-${String(Date.now()).slice(-5)}`,
         customerId: bill.customerId,
@@ -398,8 +590,11 @@ export default function Home() {
     setQuery("");
   }
 
+  const displayName = user?.name || "Ada Nwosu";
+  const displayInitials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "AN";
+
   const pageCopy: Record<PageKey, { title: string; subtitle: string }> = {
-    Dashboard: { title: "Dashboard", subtitle: "Welcome back, Admin. Here's what's happening across your routes today." },
+    Dashboard: { title: "Dashboard", subtitle: `Welcome back, ${displayName.split(/\s+/)[0]}. Here's what's happening across your routes today.` },
     Customers: { title: "Customers", subtitle: "Manage your customer directory and collection preferences." },
     Billing: { title: "Billing", subtitle: "Create invoices and keep track of every collection bill." },
     Payments: { title: "Payments", subtitle: "Review incoming payments and keep every account up to date." },
@@ -410,7 +605,8 @@ export default function Home() {
     Users: { title: "Team & access", subtitle: "Manage staff accounts and their workspace roles." },
   };
 
-  if (splash) return <Splash onDone={() => setSplash(false)} />;
+  if (splash || !authReady) return <Splash onDone={() => setSplash(false)} />;
+  if (authRequired && !user) return <AuthScreen onAuthenticated={handleAuthenticated} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} />;
 
   return <div className="app-shell">
     {mobileNav && <button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
@@ -424,7 +620,10 @@ export default function Home() {
         <div className="workspace-label">PREFERENCES</div>
         {bottomNavigation.map((item) => <button key={item.name} className={`nav-item ${page === item.name ? "nav-active" : ""}`} onClick={() => choosePage(item.name)}><Icon name={item.icon} size={18} /><span>{item.name}</span></button>)}
         <div className="route-card"><div className="route-card-icon"><Icon name="truck" size={17} /></div><div><strong>Routes running</strong><span>4 of 4 teams active</span></div><span className="online-dot" /></div>
-        <button className="profile-menu" onClick={() => choosePage("Settings")}><div className="avatar">AN</div><div className="profile-copy"><strong>Ada Nwosu</strong><span>Administrator</span></div><Icon name="more" size={17} /></button>
+        <div className="profile-row">
+          <button className="profile-menu" onClick={() => choosePage("Settings")}><div className="avatar">{displayInitials}</div><div className="profile-copy"><strong>{displayName}</strong><span>{user ? user.email : "Administrator"}</span></div><Icon name="more" size={17} /></button>
+          {authRequired && <button className="profile-logout" title="Log out" aria-label="Log out" onClick={signOut}><Icon name="logout" size={16} /></button>}
+        </div>
       </div>
     </aside>
 
@@ -434,8 +633,9 @@ export default function Home() {
         <div className="breadcrumb"><span>Workspace</span><Icon name="chevron" size={13} /><strong>{page}</strong></div>
         <div className="topbar-actions">
           <label className="global-search"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search customers, areas or reference..." aria-label="Search" /><kbd>⌘ K</kbd></label>
+          <button className="icon-button theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
           <div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotifyOpen(!notifyOpen)}><Icon name="bell" size={19} /><i /></button>{notifyOpen && <div className="notification-popover"><strong>Notifications</strong><p><span className="notification-dot" />3 bills are due this week</p><p><span className="notification-dot lime-dot" />Central Area route is 82% complete</p></div>}</div>
-          <button className="top-profile" onClick={() => choosePage("Settings")}><div className="avatar avatar-small">AN</div><span>Ada Nwosu</span><Icon name="chevron" size={14} /></button>
+          <button className="top-profile" onClick={() => choosePage("Settings")}><div className="avatar avatar-small">{displayInitials}</div><span>{displayName}</span><Icon name="chevron" size={14} /></button>
         </div>
       </header>
 
@@ -480,7 +680,7 @@ function Dashboard({ customers, bills, payments, deliveries, onNavigate, totalCo
   return <>
     <div className="stat-grid">{stats.map((stat) => <article className="stat-card" key={stat.label}><div className="stat-top"><span>{stat.label}</span><span className={`stat-icon stat-${stat.color}`}><Icon name={stat.icon} size={18} /></span></div><div className="stat-value">{stat.value}</div><div className="stat-bottom"><span className={stat.color === "red" ? "stat-warning" : "stat-change"}>{stat.change}</span><span>{stat.note}</span><svg className={`spark spark-${stat.color}`} viewBox="0 0 86 30" aria-hidden="true"><polyline points={stat.spark} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></div></article>)}</div>
     <div className="dashboard-grid">
-      <section className="panel activity-panel"><div className="panel-heading"><div><h2>Collection activity</h2><p>Collections completed this week</p></div><button className="select-button" onClick={() => onNavigate("Reports")}>This week <Icon name="chevron" size={13} /></button></div><div className="chart-legend"><span><i className="legend-green" /> Collected</span><span><i className="legend-lime" /> Outstanding</span><strong>{money(totalCollected + outstanding)} <small>total billed</small></strong></div><div className="chart-area"><div className="chart-y-labels"><span>1,500</span><span>1,000</span><span>500</span><span>0</span></div><div className="chart-plot"><div className="chart-grid-lines"><i /><i /><i /><i /></div><svg viewBox="0 0 700 190" preserveAspectRatio="none" className="activity-chart" role="img" aria-label="Collected and outstanding chart for Monday through Sunday"><defs><linearGradient id="collectedFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#168a36" stopOpacity=".17" /><stop offset="100%" stopColor="#168a36" stopOpacity="0" /></linearGradient></defs><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68 L700 190 L0 190 Z" fill="url(#collectedFill)" /><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68" fill="none" stroke="#168a36" strokeWidth="3" vectorEffect="non-scaling-stroke" /><path d="M0 165 L116 146 L233 151 L350 145 L466 132 L583 153 L700 158" fill="none" stroke="#f4bd30" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />{[[0,132],[116,88],[233,57],[350,92],[466,67],[583,37],[700,68]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="5" fill="#168a36" />)}</svg><div className="chart-months">{["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"].map((day) => <span key={day}>{day}</span>)}</div></div></div></section>
+      <section className="panel activity-panel"><div className="panel-heading"><div><h2>Collection activity</h2><p>Collections completed this week</p></div><button className="select-button" onClick={() => onNavigate("Reports")}>This week <Icon name="chevron" size={13} /></button></div><div className="chart-legend"><span><i className="legend-green" /> Collected</span><span><i className="legend-lime" /> Outstanding</span><strong>{money(totalCollected + outstanding)} <small>total billed</small></strong></div><div className="chart-area"><div className="chart-y-labels"><span>1,500</span><span>1,000</span><span>500</span><span>0</span></div><div className="chart-plot"><div className="chart-grid-lines"><i /><i /><i /><i /></div><svg viewBox="0 0 700 190" preserveAspectRatio="none" className="activity-chart" role="img" aria-label="Collected and outstanding chart for Monday through Sunday"><defs><linearGradient id="collectedFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#d4a13a" stopOpacity=".24" /><stop offset="100%" stopColor="#d4a13a" stopOpacity="0" /></linearGradient></defs><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68 L700 190 L0 190 Z" fill="url(#collectedFill)" /><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68" fill="none" stroke="#d4a13a" strokeWidth="3" vectorEffect="non-scaling-stroke" /><path d="M0 165 L116 146 L233 151 L350 145 L466 132 L583 153 L700 158" fill="none" stroke="#8f7a55" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeDasharray="6 6" />{[[0,132],[116,88],[233,57],[350,92],[466,67],[583,37],[700,68]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="5" fill="#f6d27c" stroke="#8d6414" strokeWidth="2" />)}</svg><div className="chart-months">{["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"].map((day) => <span key={day}>{day}</span>)}</div></div></div></section>
       <section className="panel area-panel"><div className="panel-heading"><div><h2>Area collection status</h2><p>Today’s route progress</p></div><button className="icon-button subtle-icon" aria-label="View all areas" onClick={() => onNavigate("Areas")}><Icon name="arrow" size={16} /></button></div><div className="area-list">{areas.map((area) => <div className="area-progress" key={area.name}><div className="area-progress-head"><div><span className={`area-mark area-mark-${area.color}`} /><strong>{area.name}</strong></div><span>{area.progress}%</span></div><div className="progress-track"><span className={`progress-${area.color}`} style={{ width: `${area.progress}%` }} /></div><div className="area-meta"><span><Icon name="users" size={13} /> {area.customers} customers</span><span>{area.staff}</span></div></div>)}</div><button className="text-link" onClick={() => onNavigate("Areas")}>View all collection areas <Icon name="arrow" size={14} /></button></section>
     </div>
     <div className="dashboard-grid dashboard-bottom">

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getSessionUser } from "../../../lib/auth";
 
 type DbRow = Record<string, unknown>;
 
@@ -137,6 +138,11 @@ export async function GET() {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }
 
+  const user = await getSessionUser();
+  if (!user) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   const [customers, bills, payments, deliveries] = await Promise.all([
     supabase.from("customers").select("*").order("id", { ascending: true }),
     supabase.from("bills").select("*").order("created_at", { ascending: false }),
@@ -162,6 +168,11 @@ export async function POST(request: Request) {
   const supabase = getClient();
   if (!supabase) {
     return Response.json({ error: "not_configured" }, { status: 503 });
+  }
+
+  const user = await getSessionUser();
+  if (!user) {
+    return Response.json({ error: "Please log in to continue." }, { status: 401 });
   }
 
   let body: { action?: string; [key: string]: unknown };

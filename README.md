@@ -48,6 +48,14 @@ WHATSAPP_API_VERSION=v27.0
 
 **Send now** sends each recipient a real WhatsApp text message through the Meta Cloud API. Meta only delivers free-form text inside the 24-hour customer service window. To start a new conversation, create and get approval for a message template in **WhatsApp Manager → Message templates**, then send that template.
 
+## Accounts and sign in
+
+When Supabase is configured, the app asks for an account before it opens the dashboard. Users sign up or log in with an email and a password on the login page. Accounts are stored in Supabase Auth (`auth.users`). The server route `src/app/api/auth/route.ts` creates accounts and checks passwords with the secret key, then sets a signed `HttpOnly` cookie for 30 days. The data route `/api/circuit` refuses requests without a valid session.
+
+The login cookie is signed with `AUTH_SECRET` when it is set. If `AUTH_SECRET` is not set, the server uses `SUPABASE_SERVICE_ROLE_KEY` to sign the cookie. Add `AUTH_SECRET` to Vercel for a separate signing key.
+
+Without Supabase settings the app skips sign in and runs in demo mode.
+
 ## Deploy on Vercel
 
 1. Push the repository to GitHub.
@@ -65,4 +73,4 @@ WHATSAPP_API_VERSION=v27.0
 
 ## Current scope
 
-Data (customers, invoices, payments, message log) is stored in Supabase. The sample team controls in the UI are not authentication or authorization yet. A production deployment must enforce staff sign-in and role permissions and integrate a WhatsApp Business provider before handling real customer data or sending messages.
+Data (customers, invoices, payments, message log) is stored in Supabase. The login page handles staff sign-up and sign-in. Team roles in the Users page are display controls only and do not change permissions yet.
