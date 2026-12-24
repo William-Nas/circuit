@@ -590,7 +590,10 @@ export default function Home() {
     win.document.write(rows);
     win.document.close();
     win.focus();
-    win.print();
+    window.setTimeout(() => {
+      win.focus();
+      win.print();
+    }, 250);
   }
 
   async function api<T>(action: string, payload: Record<string, unknown>): Promise<T | null> {
@@ -960,10 +963,11 @@ function LiveMapPage() {
   const [paused, setPaused] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
+    if (paused) return;
     setTick(0);
     const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
-  }, [focus]);
+  }, [focus, paused]);
   const visible = mapRoutes.filter((route) => focus === "All routes" || route.area === focus);
   return <>
     <section className="panel map-page-panel">
