@@ -47,21 +47,21 @@ export const initialCustomers: Customer[] = [
 ];
 
 export const initialBills: Bill[] = [
-  { id: "INV-2026-1001", customerId: "CUS-2401", amount: 18500, paidAmount: 18500, dueDate: "2026-12-18", createdAt: "2026-12-01" },
-  { id: "INV-2026-1002", customerId: "CUS-2402", amount: 62000, paidAmount: 30000, dueDate: "2026-12-18", createdAt: "2026-12-01" },
-  { id: "INV-2026-1003", customerId: "CUS-2403", amount: 18500, paidAmount: 0, dueDate: "2026-12-19", createdAt: "2026-12-02" },
-  { id: "INV-2026-1004", customerId: "CUS-2404", amount: 95000, paidAmount: 95000, dueDate: "2026-12-18", createdAt: "2026-12-02" },
-  { id: "INV-2026-1005", customerId: "CUS-2405", amount: 18500, paidAmount: 0, dueDate: "2026-12-10", createdAt: "2026-12-01" },
-  { id: "INV-2026-1006", customerId: "CUS-2406", amount: 48000, paidAmount: 48000, dueDate: "2026-12-20", createdAt: "2026-12-03" },
-  { id: "INV-2026-1007", customerId: "CUS-2408", amount: 128000, paidAmount: 64000, dueDate: "2026-12-21", createdAt: "2026-12-03" },
+  { id: "INV-2026-1001", customerId: "CUS-2401", amount: 25, paidAmount: 25, dueDate: "2026-12-18", createdAt: "2026-12-01" },
+  { id: "INV-2026-1002", customerId: "CUS-2402", amount: 85, paidAmount: 40, dueDate: "2026-12-18", createdAt: "2026-12-01" },
+  { id: "INV-2026-1003", customerId: "CUS-2403", amount: 25, paidAmount: 0, dueDate: "2026-12-19", createdAt: "2026-12-02" },
+  { id: "INV-2026-1004", customerId: "CUS-2404", amount: 150, paidAmount: 150, dueDate: "2026-12-18", createdAt: "2026-12-02" },
+  { id: "INV-2026-1005", customerId: "CUS-2405", amount: 25, paidAmount: 0, dueDate: "2026-12-10", createdAt: "2026-12-01" },
+  { id: "INV-2026-1006", customerId: "CUS-2406", amount: 60, paidAmount: 60, dueDate: "2026-12-20", createdAt: "2026-12-03" },
+  { id: "INV-2026-1007", customerId: "CUS-2408", amount: 180, paidAmount: 90, dueDate: "2026-12-21", createdAt: "2026-12-03" },
 ];
 
 export const initialPayments: Payment[] = [
-  { id: "TXN-59018", customerId: "CUS-2404", billId: "INV-2026-1004", amount: 95000, method: "Bank transfer", date: "2026-12-18", recordedBy: "Ada N." },
-  { id: "TXN-59017", customerId: "CUS-2401", billId: "INV-2026-1001", amount: 18500, method: "Mobile money", date: "2026-12-17", recordedBy: "Ada N." },
-  { id: "TXN-59016", customerId: "CUS-2406", billId: "INV-2026-1006", amount: 48000, method: "Cash", date: "2026-12-16", recordedBy: "Emeka O." },
-  { id: "TXN-59015", customerId: "CUS-2402", billId: "INV-2026-1002", amount: 30000, method: "Mobile money", date: "2026-12-15", recordedBy: "Ada N." },
-  { id: "TXN-59014", customerId: "CUS-2408", billId: "INV-2026-1007", amount: 64000, method: "Bank transfer", date: "2026-12-14", recordedBy: "Emeka O." },
+  { id: "TXN-59018", customerId: "CUS-2404", billId: "INV-2026-1004", amount: 150, method: "Bank transfer", date: "2026-12-18", recordedBy: "Ada N." },
+  { id: "TXN-59017", customerId: "CUS-2401", billId: "INV-2026-1001", amount: 25, method: "Mobile money", date: "2026-12-17", recordedBy: "Ada N." },
+  { id: "TXN-59016", customerId: "CUS-2406", billId: "INV-2026-1006", amount: 60, method: "Cash", date: "2026-12-16", recordedBy: "Emeka O." },
+  { id: "TXN-59015", customerId: "CUS-2402", billId: "INV-2026-1002", amount: 40, method: "Mobile money", date: "2026-12-15", recordedBy: "Ada N." },
+  { id: "TXN-59014", customerId: "CUS-2408", billId: "INV-2026-1007", amount: 90, method: "Bank transfer", date: "2026-12-14", recordedBy: "Emeka O." },
 ];
 
 export const initialDeliveries: Delivery[] = [
@@ -88,9 +88,10 @@ export function billStatus(bill: Bill) {
 }
 
 export function money(value: number) {
-  return new Intl.NumberFormat("en-NG", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
+    currency: "USD",
+    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }

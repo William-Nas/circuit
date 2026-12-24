@@ -15,9 +15,9 @@ import {
   Payment,
 } from "./data";
 
-type PageKey = "Dashboard" | "Customers" | "Billing" | "Payments" | "WhatsApp" | "Areas" | "Reports" | "Settings" | "Users";
+type PageKey = "Dashboard" | "Live Map" | "Customers" | "Billing" | "Payments" | "WhatsApp" | "Areas" | "Reports" | "Settings" | "Users";
 type AuthUser = { id: string; email: string; name: string };
-type IconName = "grid" | "users" | "receipt" | "wallet" | "message" | "chart" | "settings" | "map" | "bell" | "search" | "plus" | "arrow" | "calendar" | "download" | "more" | "clock" | "check" | "leaf" | "truck" | "close" | "edit" | "eye" | "send" | "chevron" | "filter" | "menu" | "logout" | "sun" | "moon";
+type IconName = "grid" | "users" | "receipt" | "wallet" | "message" | "chart" | "settings" | "map" | "bell" | "search" | "plus" | "arrow" | "calendar" | "download" | "more" | "clock" | "check" | "leaf" | "truck" | "close" | "edit" | "eye" | "send" | "chevron" | "filter" | "menu" | "logout" | "sun" | "moon" | "pin";
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -50,12 +50,14 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
     moon: <><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></>,
+    pin: <><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" /></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
 
 const navigation: { name: PageKey; icon: IconName }[] = [
   { name: "Dashboard", icon: "grid" },
+  { name: "Live Map", icon: "pin" },
   { name: "Customers", icon: "users" },
   { name: "Billing", icon: "receipt" },
   { name: "Payments", icon: "wallet" },
@@ -195,6 +197,7 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
     <div className="auth-orb auth-orb-one" /><div className="auth-orb auth-orb-two" />
     <div className="auth-frame">
       <section className="auth-brand-panel">
+        <span className="watermark-layer" aria-hidden="true" />
         <Logo />
         <span className="auth-tag"><Icon name="leaf" size={13} /> WASTE COLLECTION OPERATIONS</span>
         <h1>Cleaner Routes.<br />Smarter Collections.</h1>
@@ -595,6 +598,7 @@ export default function Home() {
 
   const pageCopy: Record<PageKey, { title: string; subtitle: string }> = {
     Dashboard: { title: "Dashboard", subtitle: `Welcome back, ${displayName.split(/\s+/)[0]}. Here's what's happening across your routes today.` },
+    "Live Map": { title: "Live map", subtitle: "Watch every collection truck move through Greenway Town in real time." },
     Customers: { title: "Customers", subtitle: "Manage your customer directory and collection preferences." },
     Billing: { title: "Billing", subtitle: "Create invoices and keep track of every collection bill." },
     Payments: { title: "Payments", subtitle: "Review incoming payments and keep every account up to date." },
@@ -651,6 +655,7 @@ export default function Home() {
         {page === "Billing" && <BillingPage bills={filteredBills} customers={customers} customerName={customerName} onCreate={() => setModal("bill")} onFilter={setBillFilter} filter={billFilter} onRecord={() => setModal("payment")} />}
         {page === "Payments" && <PaymentsPage payments={filteredPayments} customerName={customerName} bills={bills} onRecord={() => setModal("payment")} />}
         {page === "WhatsApp" && <WhatsAppPage customers={customers} deliveries={deliveries} template={selectedTemplate} setTemplate={setSelectedTemplate} recipientMode={recipientMode} setRecipientMode={setRecipientMode} area={messageArea} setArea={setMessageArea} customer={messageCustomer} setCustomer={setMessageCustomer} onSend={sendMessage} connected={whatsappConnected} />}
+        {page === "Live Map" && <LiveMapPage />}
         {page === "Areas" && <AreasPage />}
         {page === "Reports" && <ReportsPage bills={bills} payments={payments} customers={customers} outstanding={outstanding} totalCollected={totalCollected} onExport={exportReport} />}
         {page === "Settings" && <SettingsPage onSave={() => { setSettingsSaved(true); showToast("Company settings saved."); }} saved={settingsSaved} />}
@@ -663,10 +668,86 @@ export default function Home() {
       <form className="form-body" onSubmit={saveCustomer}><div className="form-grid"><Field label="Customer name"><input name="name" required defaultValue={editing?.name} placeholder="e.g. Amara Okafor" /></Field><Field label="Customer type"><select name="type" defaultValue={editing?.type ?? "Residential"}><option>Residential</option><option>Commercial</option></select></Field><Field label="Collection area"><select name="area" defaultValue={editing?.area ?? areas[0].name}>{areas.map((area) => <option key={area.name}>{area.name}</option>)}</select></Field><Field label="WhatsApp number"><input name="phone" required defaultValue={editing?.phone} placeholder="+234 803 555 0184" /></Field><Field label="Email address"><input name="email" type="email" defaultValue={editing?.email} placeholder="name@example.com" /></Field></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">{editing ? "Save changes" : "Add customer"}</Button></div></form>
     </Modal>}
     {modal === "view" && viewing && <Modal title="Customer details" onClose={() => setModal(null)}><div className="customer-detail"><div className="detail-avatar">{viewing.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}</div><h3>{viewing.name}</h3><span>{viewing.id}</span><StatusBadge status={viewing.status} /></div><div className="detail-list"><div><span>Area</span><strong>{viewing.area}</strong></div><div><span>Customer type</span><strong>{viewing.type}</strong></div><div><span>WhatsApp number</span><strong>{viewing.phone}</strong></div><div><span>Email address</span><strong>{viewing.email || "Not provided"}</strong></div></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Close</Button><Button icon="edit" onClick={() => openCustomer(viewing)}>Edit customer</Button></div></Modal>}
-    {modal === "bill" && <Modal title="Generate a bill" onClose={() => setModal(null)}><form className="form-body" onSubmit={createBill}><div className="form-grid"><Field label="Customer"><select name="customer" required defaultValue=""><option value="" disabled>Select customer</option>{customers.filter((customer) => customer.status === "Active").map((customer) => <option value={customer.id} key={customer.id}>{customer.name}</option>)}</select></Field><Field label="Amount (₦)"><input name="amount" type="number" min="1" required placeholder="18500" /></Field><Field label="Due date"><input name="dueDate" type="date" required defaultValue="2027-01-15" /></Field></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Generate bill</Button></div></form></Modal>}
-    {modal === "payment" && <Modal title="Record a payment" onClose={() => setModal(null)}><form className="form-body" onSubmit={recordPayment}><div className="form-grid"><Field label="Invoice"><select name="bill" required defaultValue=""><option value="" disabled>Select an outstanding invoice</option>{dueBills.map((bill) => <option value={bill.id} key={bill.id}>{bill.id} · {customerName(bill.customerId)} · {money(bill.amount - bill.paidAmount)} due</option>)}</select></Field><Field label="Amount (₦)"><input name="amount" type="number" min="1" required placeholder="Enter amount received" /></Field><Field label="Payment method"><select name="method"><option>Mobile money</option><option>Cash</option><option>Bank transfer</option></select></Field></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Record payment</Button></div></form></Modal>}
+    {modal === "bill" && <Modal title="Generate a bill" onClose={() => setModal(null)}><form className="form-body" onSubmit={createBill}><div className="form-grid"><Field label="Customer"><select name="customer" required defaultValue=""><option value="" disabled>Select customer</option>{customers.filter((customer) => customer.status === "Active").map((customer) => <option value={customer.id} key={customer.id}>{customer.name}</option>)}</select></Field><Field label="Amount (USD)"><input name="amount" type="number" min="1" required placeholder="25" /></Field><Field label="Due date"><input name="dueDate" type="date" required defaultValue="2027-01-15" /></Field></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Generate bill</Button></div></form></Modal>}
+    {modal === "payment" && <Modal title="Record a payment" onClose={() => setModal(null)}><form className="form-body" onSubmit={recordPayment}><div className="form-grid"><Field label="Invoice"><select name="bill" required defaultValue=""><option value="" disabled>Select an outstanding invoice</option>{dueBills.map((bill) => <option value={bill.id} key={bill.id}>{bill.id} · {customerName(bill.customerId)} · {money(bill.amount - bill.paidAmount)} due</option>)}</select></Field><Field label="Amount (USD)"><input name="amount" type="number" min="1" required placeholder="Enter amount received" /></Field><Field label="Payment method"><select name="method"><option>Mobile money</option><option>Cash</option><option>Bank transfer</option></select></Field></div><div className="modal-actions"><Button kind="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Record payment</Button></div></form></Modal>}
     {toast && <div className="toast"><span className="toast-check"><Icon name="check" size={15} /></span>{toast}</div>}
   </div>;
+}
+
+type MapRoute = { area: string; team: string; driver: string; pathId: string; d: string; dur: string; begin: string; stop: string; eta: string; progress: number };
+const mapRoutes: MapRoute[] = [
+  { area: "Central Area", team: "Team Alpha", driver: "Ada N.", pathId: "map-route-central", d: "M300 240 C300 150 560 150 560 240 C560 340 300 340 300 240 Z", dur: "26s", begin: "0s", stop: "Harbour View Apartments", eta: "8 min", progress: 82 },
+  { area: "East Route", team: "Team Bravo", driver: "Emeka O.", pathId: "map-route-east", d: "M560 70 C760 60 815 180 770 280 C730 380 580 400 520 330 C470 270 480 110 560 70 Z", dur: "30s", begin: "-10s", stop: "The Daily Basket", eta: "14 min", progress: 68 },
+  { area: "West Route", team: "Team Charlie", driver: "Tunde A.", pathId: "map-route-west", d: "M120 100 C260 70 335 150 300 240 C270 345 150 380 90 300 C40 225 50 130 120 100 Z", dur: "28s", begin: "-18s", stop: "Daniel Mensah", eta: "21 min", progress: 55 },
+  { area: "North Zone", team: "Team Delta", driver: "Ngozi E.", pathId: "map-route-north", d: "M210 95 C280 30 520 24 640 60 C700 80 690 120 620 128 C500 142 300 142 220 132 C170 125 170 115 210 95 Z", dur: "24s", begin: "-6s", stop: "Palm Court Hotel", eta: "27 min", progress: 40 },
+];
+const mapStops: [number, number][] = [[318, 208], [360, 262], [452, 300], [532, 214], [470, 176], [620, 110], [722, 190], [762, 300], [660, 358], [560, 356], [150, 160], [96, 214], [118, 300], [212, 340], [246, 118], [360, 96], [470, 92], [578, 104], [640, 270], [370, 380], [300, 420], [480, 416]];
+
+function TownMap({ focus = "All routes" }: { focus?: string }) {
+  const show = (area: string) => focus === "All routes" || focus === area;
+  return <div className="town-map-wrap">
+    <svg className="town-map" viewBox="0 0 860 480" role="img" aria-label="Map of Greenway Town with collection trucks moving along routes">
+      <defs>
+        <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e0b24a12" strokeWidth="1" /></pattern>
+        <radialGradient id="truckPin"><stop offset="0%" stopColor="#fbe3a0" /><stop offset="100%" stopColor="#c8952a" /></radialGradient>
+        <filter id="mapGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" /></filter>
+      </defs>
+      <rect width="860" height="480" fill="#0b0906" />
+      <rect width="860" height="480" fill="url(#mapGrid)" />
+      <path d="M690 -10 C650 90 790 150 730 250 S760 410 860 500 L880 500 L880 -10 Z" fill="#10202a" opacity=".9" />
+      <path d="M690 -10 C650 90 790 150 730 250 S760 410 860 500" fill="none" stroke="#3a6b85" strokeOpacity=".45" strokeWidth="2" strokeDasharray="8 8" />
+      <path d="M60 330 C130 300 220 320 240 380 C250 430 150 450 90 430 C40 410 30 360 60 330 Z" fill="#142310" stroke="#4b7a32" strokeOpacity=".55" />
+      <text x="140" y="396" className="map-park-label" textAnchor="middle">GREENWAY PARK</text>
+      {[[120, 60, 90, 54], [240, 50, 110, 70], [380, 40, 80, 50], [500, 60, 90, 44], [70, 160, 80, 50], [190, 150, 90, 64], [360, 140, 70, 76], [480, 150, 80, 60], [640, 90, 50, 80], [110, 250, 90, 56], [260, 260, 60, 54], [600, 270, 80, 60], [260, 380, 90, 50], [400, 360, 90, 60], [540, 370, 80, 50], [650, 390, 60, 40], [400, 250, 70, 50], [520, 240, 60, 54]].map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="7" fill="#1a150e" stroke="#e0b24a1c" />)}
+      <g fill="none" strokeLinecap="round">
+        <path d="M0 190 H860" stroke="#0b0906" strokeWidth="30" /><path d="M0 190 H860" stroke="#2b2317" strokeWidth="24" /><path d="M0 190 H860" stroke="#e0b24a33" strokeWidth="1.5" strokeDasharray="14 12" />
+        <path d="M430 0 V480" stroke="#0b0906" strokeWidth="30" /><path d="M430 0 V480" stroke="#2b2317" strokeWidth="24" /><path d="M430 0 V480" stroke="#e0b24a33" strokeWidth="1.5" strokeDasharray="14 12" />
+        <path d="M0 330 H700" stroke="#241d13" strokeWidth="14" /><path d="M330 0 V480" stroke="#241d13" strokeWidth="12" /><path d="M190 0 V480" stroke="#241d13" strokeWidth="12" />
+      </g>
+      {mapRoutes.map((route) => <path key={route.pathId} id={route.pathId} d={route.d} fill="none" stroke="#e0b24a" strokeOpacity={show(route.area) ? .55 : .12} strokeWidth={show(route.area) ? 3.5 : 2} strokeDasharray="2 9" strokeLinecap="round" />)}
+      {mapStops.map(([x, y], index) => <circle key={index} className="map-stop" cx={x} cy={y} r="4" style={{ animationDelay: `${(index % 6) * 0.3}s` }} />)}
+      <text x="24" y="34" className="map-town-title">GREENWAY TOWN</text>
+      <text x="24" y="50" className="map-town-sub">LIVE COLLECTION GRID · 4 ROUTES</text>
+      <text x="322" y="232" className="map-area-label">Central Area</text>
+      <text x="618" y="332" className="map-area-label">East Route</text>
+      <text x="86" y="296" className="map-area-label">West Route</text>
+      <text x="366" y="74" className="map-area-label">North Zone</text>
+      {mapRoutes.filter((route) => show(route.area)).map((route) => <g key={route.area} className="map-truck">
+        <title>{route.team} · {route.area} · next stop {route.stop}</title>
+        <circle r="21" fill="#e0b24a" opacity=".28" filter="url(#mapGlow)" />
+        <circle r="12" fill="url(#truckPin)" stroke="#fbe3a0" strokeWidth="1.6" />
+        <path d="M-6 1h7.5v4.5H-6zM1.5 2.5h3l2.5 2.5v1.5h-5.5z" fill="#1b1405" />
+        <circle cx="-3.5" cy="6.4" r="1.6" fill="#1b1405" /><circle cx="3.5" cy="6.4" r="1.6" fill="#1b1405" />
+        <animateMotion dur={route.dur} begin={route.begin} repeatCount="indefinite" path={route.d} />
+      </g>)}
+    </svg>
+    <div className="map-watermark" aria-hidden="true" />
+  </div>;
+}
+
+function LiveMapPage() {
+  const [focus, setFocus] = useState("All routes");
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    setTick(0);
+    const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [focus]);
+  const visible = mapRoutes.filter((route) => focus === "All routes" || route.area === focus);
+  return <>
+    <section className="panel map-page-panel">
+      <div className="panel-heading map-heading"><div><h2>Greenway Town · live collection map</h2><p>Follow every collection truck as it moves through town.</p></div><span className="live-pill"><i /> Live · updated {tick}s ago</span></div>
+      <div className="map-focus-bar">{["All routes", ...mapRoutes.map((route) => route.area)].map((name) => <button key={name} className={`map-focus ${focus === name ? "map-focus-active" : ""}`} onClick={() => setFocus(name)}>{name}</button>)}</div>
+      <TownMap focus={focus} />
+      <div className="map-legend"><span><i className="legend-truck" /> Collection truck</span><span><i className="legend-stop" /> Customer stop</span><span><i className="legend-route" /> Collection route</span><span className="map-legend-note">Map is drawn in CIRCUIT and moves on a live timer.</span></div>
+    </section>
+    <div className="map-truck-grid">{visible.map((route) => <article className="panel map-truck-card" key={route.area}>
+      <div className="map-truck-head"><span className="fleet-icon"><Icon name="truck" size={17} /></span><div><strong>{route.team}</strong><span>{route.area} · Driver {route.driver}</span></div><StatusBadge status={route.progress > 70 ? "On track" : route.progress > 50 ? "In progress" : "Upcoming"} /></div>
+      <div className="map-truck-body"><div><span>Next stop</span><strong>{route.stop}</strong></div><div><span>ETA</span><strong>{route.eta}</strong></div><div><span>Route done</span><strong>{route.progress}%</strong></div></div>
+      <div className="progress-track"><span style={{ width: `${route.progress}%` }} /></div>
+    </article>)}</div>
+    <p className="map-note"><Icon name="pin" size={14} /> Truck positions are simulated from the route plan. Connect live GPS trackers later to show real positions.</p>
+  </>;
 }
 
 function Dashboard({ customers, bills, payments, deliveries, onNavigate, totalCollected, outstanding, customerName }: { customers: Customer[]; bills: Bill[]; payments: Payment[]; deliveries: Delivery[]; onNavigate: (page: PageKey) => void; totalCollected: number; outstanding: number; customerName: (id: string) => string }) {
@@ -679,13 +760,17 @@ function Dashboard({ customers, bills, payments, deliveries, onNavigate, totalCo
   ];
   return <>
     <div className="stat-grid">{stats.map((stat) => <article className="stat-card" key={stat.label}><div className="stat-top"><span>{stat.label}</span><span className={`stat-icon stat-${stat.color}`}><Icon name={stat.icon} size={18} /></span></div><div className="stat-value">{stat.value}</div><div className="stat-bottom"><span className={stat.color === "red" ? "stat-warning" : "stat-change"}>{stat.change}</span><span>{stat.note}</span><svg className={`spark spark-${stat.color}`} viewBox="0 0 86 30" aria-hidden="true"><polyline points={stat.spark} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></div></article>)}</div>
+    <div className="dashboard-map-row">
+      <section className="panel map-dash-panel"><div className="panel-heading"><div><h2>Live town map</h2><p>Trucks moving through Greenway Town right now</p></div><button className="text-link" onClick={() => onNavigate("Live Map")}>Open live map <Icon name="arrow" size={14} /></button></div><TownMap /></section>
+      <section className="panel fleet-panel"><div className="panel-heading"><div><h2>Trucks on route</h2><p>4 of 4 teams active</p></div><span className="live-pill"><i /> Live</span></div><div className="fleet-list">{mapRoutes.map((route) => <div className="fleet-row" key={route.area}><span className="fleet-icon"><Icon name="truck" size={15} /></span><div><strong>{route.team} · {route.area}</strong><span>Next stop · {route.stop}</span></div><b>{route.eta}</b></div>)}</div><button className="text-link fleet-link" onClick={() => onNavigate("Live Map")}>Track all trucks <Icon name="arrow" size={14} /></button></section>
+    </div>
     <div className="dashboard-grid">
-      <section className="panel activity-panel"><div className="panel-heading"><div><h2>Collection activity</h2><p>Collections completed this week</p></div><button className="select-button" onClick={() => onNavigate("Reports")}>This week <Icon name="chevron" size={13} /></button></div><div className="chart-legend"><span><i className="legend-green" /> Collected</span><span><i className="legend-lime" /> Outstanding</span><strong>{money(totalCollected + outstanding)} <small>total billed</small></strong></div><div className="chart-area"><div className="chart-y-labels"><span>1,500</span><span>1,000</span><span>500</span><span>0</span></div><div className="chart-plot"><div className="chart-grid-lines"><i /><i /><i /><i /></div><svg viewBox="0 0 700 190" preserveAspectRatio="none" className="activity-chart" role="img" aria-label="Collected and outstanding chart for Monday through Sunday"><defs><linearGradient id="collectedFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#d4a13a" stopOpacity=".24" /><stop offset="100%" stopColor="#d4a13a" stopOpacity="0" /></linearGradient></defs><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68 L700 190 L0 190 Z" fill="url(#collectedFill)" /><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68" fill="none" stroke="#d4a13a" strokeWidth="3" vectorEffect="non-scaling-stroke" /><path d="M0 165 L116 146 L233 151 L350 145 L466 132 L583 153 L700 158" fill="none" stroke="#8f7a55" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeDasharray="6 6" />{[[0,132],[116,88],[233,57],[350,92],[466,67],[583,37],[700,68]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="5" fill="#f6d27c" stroke="#8d6414" strokeWidth="2" />)}</svg><div className="chart-months">{["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"].map((day) => <span key={day}>{day}</span>)}</div></div></div></section>
+      <section className="panel activity-panel"><div className="panel-heading"><div><h2>Collection activity</h2><p>Collections completed this week</p></div><button className="select-button" onClick={() => onNavigate("Reports")}>This week <Icon name="chevron" size={13} /></button></div><div className="chart-legend"><span><i className="legend-green" /> Collected</span><span><i className="legend-lime" /> Outstanding</span><strong>{money(totalCollected + outstanding)} <small>total billed</small></strong></div><div className="chart-area"><div className="chart-y-labels"><span>600</span><span>400</span><span>200</span><span>0</span></div><div className="chart-plot"><div className="chart-grid-lines"><i /><i /><i /><i /></div><svg viewBox="0 0 700 190" preserveAspectRatio="none" className="activity-chart" role="img" aria-label="Collected and outstanding chart for Monday through Sunday"><defs><linearGradient id="collectedFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#d4a13a" stopOpacity=".24" /><stop offset="100%" stopColor="#d4a13a" stopOpacity="0" /></linearGradient></defs><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68 L700 190 L0 190 Z" fill="url(#collectedFill)" /><path d="M0 132 L116 88 L233 57 L350 92 L466 67 L583 37 L700 68" fill="none" stroke="#d4a13a" strokeWidth="3" vectorEffect="non-scaling-stroke" /><path d="M0 165 L116 146 L233 151 L350 145 L466 132 L583 153 L700 158" fill="none" stroke="#8f7a55" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeDasharray="6 6" />{[[0,132],[116,88],[233,57],[350,92],[466,67],[583,37],[700,68]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="5" fill="#f6d27c" stroke="#8d6414" strokeWidth="2" />)}</svg><div className="chart-months">{["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"].map((day) => <span key={day}>{day}</span>)}</div></div></div></section>
       <section className="panel area-panel"><div className="panel-heading"><div><h2>Area collection status</h2><p>Today’s route progress</p></div><button className="icon-button subtle-icon" aria-label="View all areas" onClick={() => onNavigate("Areas")}><Icon name="arrow" size={16} /></button></div><div className="area-list">{areas.map((area) => <div className="area-progress" key={area.name}><div className="area-progress-head"><div><span className={`area-mark area-mark-${area.color}`} /><strong>{area.name}</strong></div><span>{area.progress}%</span></div><div className="progress-track"><span className={`progress-${area.color}`} style={{ width: `${area.progress}%` }} /></div><div className="area-meta"><span><Icon name="users" size={13} /> {area.customers} customers</span><span>{area.staff}</span></div></div>)}</div><button className="text-link" onClick={() => onNavigate("Areas")}>View all collection areas <Icon name="arrow" size={14} /></button></section>
     </div>
     <div className="dashboard-grid dashboard-bottom">
       <section className="panel recent-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest updates from your team</p></div><button className="text-link" onClick={() => onNavigate("Payments")}>View all <Icon name="arrow" size={14} /></button></div><div className="activity-list"><div className="activity-row"><div className="activity-icon icon-paid"><Icon name="check" size={16} /></div><div className="activity-copy"><strong>Payment received</strong><span>{customerName(payments[0]?.customerId ?? "")} · Invoice {payments[0]?.billId ?? "—"}</span></div><b>{money(payments[0]?.amount ?? 0)}</b><time>12 min ago</time></div><div className="activity-row"><div className="activity-icon icon-bill"><Icon name="receipt" size={16} /></div><div className="activity-copy"><strong>New bill generated</strong><span>{customerName(bills[0]?.customerId ?? "")} · Monthly collection</span></div><b>{money(bills[0]?.amount ?? 0)}</b><time>48 min ago</time></div><div className="activity-row"><div className="activity-icon icon-message"><Icon name="message" size={16} /></div><div className="activity-copy"><strong>WhatsApp update sent</strong><span>{deliveries[0]?.recipient ?? "Customer"} · {deliveries[0]?.template ?? "Collection update"}</span></div><b className="activity-status">Delivered</b><time>1 hr ago</time></div></div></section>
-      <section className="promo-card"><div className="promo-art"><span className="promo-sun" /><span className="promo-hill hill-one" /><span className="promo-hill hill-two" /><span className="promo-tree tree-one" /><span className="promo-tree tree-two" /><span className="promo-recycle"><Icon name="leaf" size={40} /></span></div><div className="promo-content"><span className="promo-tag"><Icon name="leaf" size={13} /> OUR IMPACT</span><h2>A Cleaner City<br />Together</h2><p>Every route completed is another step toward a healthier, greener community.</p><button className="promo-link" onClick={() => onNavigate("Reports")}>Explore our impact <Icon name="arrow" size={14} /></button></div><div className="promo-stat"><strong>{activeCustomers.toLocaleString()}</strong><span>active customers</span></div></section>
+      <section className="promo-card"><span className="watermark-layer" aria-hidden="true" /><div className="promo-art"><img src="/images/truck-hero.jpg" alt="CIRCUIT collection truck driving on a clean city street" /></div><div className="promo-content"><span className="promo-tag"><Icon name="leaf" size={13} /> OUR IMPACT</span><h2>A Cleaner City<br />Together</h2><p>Every route completed is another step toward a healthier, greener community.</p><button className="promo-link" onClick={() => onNavigate("Reports")}>Explore our impact <Icon name="arrow" size={14} /></button></div><div className="promo-stat"><strong>{activeCustomers.toLocaleString()}</strong><span>active customers</span></div></section>
     </div>
   </>;
 }
@@ -720,7 +805,7 @@ function ReportsPage({ bills, payments, customers, outstanding, totalCollected, 
 }
 
 function SettingsPage({ onSave, saved }: { onSave: () => void; saved: boolean }) {
-  return <div className="settings-layout"><aside className="panel settings-nav"><button className="settings-nav-active"><Icon name="grid" size={16} /> Company profile</button><button><Icon name="leaf" size={16} /> Branding</button><button><Icon name="receipt" size={16} /> Billing setup</button><button><Icon name="bell" size={16} /> Notifications</button></aside><section className="panel settings-panel"><div className="section-toolbar"><div><h2>Company details</h2><p>These details appear on bills and customer messages.</p></div><Badge tone="green">Workspace</Badge></div><form className="form-body" onSubmit={(event) => { event.preventDefault(); onSave(); }}><div className="form-grid"><Field label="Company name"><input defaultValue="Circuit Waste Services" /></Field><Field label="Company email"><input type="email" defaultValue="hello@circuit.ng" /></Field><Field label="Phone number"><input defaultValue="+234 800 555 0100" /></Field><Field label="Currency"><select defaultValue="NGN · Nigerian Naira"><option>NGN · Nigerian Naira</option><option>USD · US Dollar</option></select></Field><Field label="Business address"><input defaultValue="18 Greenway Avenue, Lagos, Nigeria" /></Field><Field label="Billing cycle"><select defaultValue="Monthly"><option>Monthly</option><option>Weekly</option><option>Quarterly</option></select></Field></div><div className="settings-divider" /><div className="settings-option"><div><strong>Collection reminders</strong><span>Send customers an update before their scheduled collection.</span></div><label className="switch"><input type="checkbox" defaultChecked /><span /></label></div><div className="settings-option"><div><strong>Payment receipts</strong><span>Automatically notify customers when a payment is recorded.</span></div><label className="switch"><input type="checkbox" defaultChecked /><span /></label></div><div className="settings-submit"><span>{saved ? "Your changes are saved." : "Last updated October 2, 2025"}</span><Button type="submit">Save changes</Button></div></form></section></div>;
+  return <div className="settings-layout"><aside className="panel settings-nav"><button className="settings-nav-active"><Icon name="grid" size={16} /> Company profile</button><button><Icon name="leaf" size={16} /> Branding</button><button><Icon name="receipt" size={16} /> Billing setup</button><button><Icon name="bell" size={16} /> Notifications</button></aside><section className="panel settings-panel"><div className="section-toolbar"><div><h2>Company details</h2><p>These details appear on bills and customer messages.</p></div><Badge tone="green">Workspace</Badge></div><form className="form-body" onSubmit={(event) => { event.preventDefault(); onSave(); }}><div className="form-grid"><Field label="Company name"><input defaultValue="Circuit Waste Services" /></Field><Field label="Company email"><input type="email" defaultValue="hello@circuit.ng" /></Field><Field label="Phone number"><input defaultValue="+234 800 555 0100" /></Field><Field label="Currency"><select defaultValue="USD · US Dollar"><option>USD · US Dollar</option><option>EUR · Euro</option><option>GBP · British Pound</option></select></Field><Field label="Business address"><input defaultValue="18 Greenway Avenue, Lagos, Nigeria" /></Field><Field label="Billing cycle"><select defaultValue="Monthly"><option>Monthly</option><option>Weekly</option><option>Quarterly</option></select></Field></div><div className="settings-divider" /><div className="settings-option"><div><strong>Collection reminders</strong><span>Send customers an update before their scheduled collection.</span></div><label className="switch"><input type="checkbox" defaultChecked /><span /></label></div><div className="settings-option"><div><strong>Payment receipts</strong><span>Automatically notify customers when a payment is recorded.</span></div><label className="switch"><input type="checkbox" defaultChecked /><span /></label></div><div className="settings-submit"><span>{saved ? "Your changes are saved." : "Last updated October 2, 2025"}</span><Button type="submit">Save changes</Button></div></form></section></div>;
 }
 
 function UsersPage({ role, setRole, status, setStatus, onInvite }: { role: string; setRole: (value: string) => void; status: string; setStatus: (value: string) => void; onInvite: () => void }) {
