@@ -800,7 +800,7 @@ export default function Home() {
 
   const pageCopy: Record<PageKey, { title: string; subtitle: string }> = {
     Dashboard: { title: "Dashboard", subtitle: `Welcome back, ${displayName.split(/\s+/)[0]}. Here's what's happening across your routes today.` },
-    "Live Map": { title: "Live map", subtitle: "Watch every collection truck move through Greenway Town in real time." },
+    "Live Map": { title: "Live map", subtitle: "Watch every collection truck move through Lusaka CBD in real time." },
     Customers: { title: "Customers", subtitle: "Manage your customer directory and collection preferences." },
     Billing: { title: "Billing", subtitle: "Create invoices and keep track of every collection bill." },
     Payments: { title: "Payments", subtitle: "Review incoming payments and keep every account up to date." },
@@ -903,12 +903,12 @@ export default function Home() {
 
 type MapRoute = { area: string; team: string; driver: string; pathId: string; d: string; dur: string; begin: string; stop: string; eta: string; progress: number };
 const mapRoutes: MapRoute[] = [
-  { area: "Central Area", team: "Team Alpha", driver: "Ada N.", pathId: "map-route-central", d: "M300 240 C300 150 560 150 560 240 C560 340 300 340 300 240 Z", dur: "26s", begin: "0s", stop: "Harbour View Apartments", eta: "8 min", progress: 82 },
-  { area: "East Route", team: "Team Bravo", driver: "Emeka O.", pathId: "map-route-east", d: "M560 70 C760 60 815 180 770 280 C730 380 580 400 520 330 C470 270 480 110 560 70 Z", dur: "30s", begin: "-10s", stop: "The Daily Basket", eta: "14 min", progress: 68 },
-  { area: "West Route", team: "Team Charlie", driver: "Tunde A.", pathId: "map-route-west", d: "M120 100 C260 70 335 150 300 240 C270 345 150 380 90 300 C40 225 50 130 120 100 Z", dur: "28s", begin: "-18s", stop: "Daniel Mensah", eta: "21 min", progress: 55 },
-  { area: "North Zone", team: "Team Delta", driver: "Ngozi E.", pathId: "map-route-north", d: "M210 95 C280 30 520 24 640 60 C700 80 690 120 620 128 C500 142 300 142 220 132 C170 125 170 115 210 95 Z", dur: "24s", begin: "-6s", stop: "Palm Court Hotel", eta: "27 min", progress: 40 },
+  { area: "Cairo Road", team: "Team Alpha", driver: "Ada N.", pathId: "map-route-cairo", d: "M430 118 C382 118 382 362 430 362 C478 362 478 118 430 118 Z", dur: "26s", begin: "0s", stop: "Lusaka City Market", eta: "8 min", progress: 82 },
+  { area: "Freedom Way", team: "Team Bravo", driver: "Emeka O.", pathId: "map-route-freedom", d: "M95 240 C250 198 610 198 765 240 C610 282 250 282 95 240 Z", dur: "30s", begin: "-10s", stop: "Intercity Bus Terminus", eta: "14 min", progress: 68 },
+  { area: "Church Road", team: "Team Charlie", driver: "Tunde A.", pathId: "map-route-church", d: "M620 95 C572 95 572 385 620 385 C668 385 668 95 620 95 Z", dur: "28s", begin: "-18s", stop: "National Assembly", eta: "21 min", progress: 55 },
+  { area: "Great East Road", team: "Team Delta", driver: "Ngozi E.", pathId: "map-route-great-east", d: "M430 240 C515 205 640 155 760 95 C700 135 560 190 430 240 Z", dur: "24s", begin: "-6s", stop: "Arcades", eta: "27 min", progress: 40 },
 ];
-const mapStops: [number, number][] = [[318, 208], [360, 262], [452, 300], [532, 214], [470, 176], [620, 110], [722, 190], [762, 300], [660, 358], [560, 356], [150, 160], [96, 214], [118, 300], [212, 340], [246, 118], [360, 96], [470, 92], [578, 104], [640, 270], [370, 380], [300, 420], [480, 416]];
+const mapStops: [number, number][] = [[430, 118], [430, 160], [430, 205], [430, 260], [430, 310], [430, 362], [140, 240], [220, 220], [300, 240], [520, 240], [600, 220], [700, 240], [620, 120], [620, 180], [620, 240], [620, 300], [620, 360], [500, 200], [600, 150], [700, 110]];
 
 function TownMap({ focus = "All routes", paused = false }: { focus?: string; paused?: boolean }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -919,32 +919,56 @@ function TownMap({ focus = "All routes", paused = false }: { focus?: string; pau
   }, [paused]);
   const show = (area: string) => focus === "All routes" || focus === area;
   return <div className="town-map-wrap">
-    <svg ref={svgRef} className="town-map" viewBox="0 0 860 480" role="img" aria-label="Map of Greenway Town with collection trucks moving along routes">
+    <svg ref={svgRef} className="town-map" viewBox="0 0 860 480" role="img" aria-label="Map of Lusaka CBD with collection routes">
       <defs>
-        <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e0b24a12" strokeWidth="1" /></pattern>
+        <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#2b394512" strokeWidth="1" /></pattern>
         <radialGradient id="truckPin"><stop offset="0%" stopColor="#fbe3a0" /><stop offset="100%" stopColor="#c8952a" /></radialGradient>
         <filter id="mapGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" /></filter>
       </defs>
-      <rect width="860" height="480" fill="#0b0906" />
+      <rect width="860" height="480" fill="#08111a" />
       <rect width="860" height="480" fill="url(#mapGrid)" />
-      <path d="M690 -10 C650 90 790 150 730 250 S760 410 860 500 L880 500 L880 -10 Z" fill="#10202a" opacity=".9" />
-      <path d="M690 -10 C650 90 790 150 730 250 S760 410 860 500" fill="none" stroke="#3a6b85" strokeOpacity=".45" strokeWidth="2" strokeDasharray="8 8" />
-      <path d="M60 330 C130 300 220 320 240 380 C250 430 150 450 90 430 C40 410 30 360 60 330 Z" fill="#142310" stroke="#4b7a32" strokeOpacity=".55" />
-      <text x="140" y="396" className="map-park-label" textAnchor="middle">GREENWAY PARK</text>
-      {[[120, 60, 90, 54], [240, 50, 110, 70], [380, 40, 80, 50], [500, 60, 90, 44], [70, 160, 80, 50], [190, 150, 90, 64], [360, 140, 70, 76], [480, 150, 80, 60], [640, 90, 50, 80], [110, 250, 90, 56], [260, 260, 60, 54], [600, 270, 80, 60], [260, 380, 90, 50], [400, 360, 90, 60], [540, 370, 80, 50], [650, 390, 60, 40], [400, 250, 70, 50], [520, 240, 60, 54]].map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="7" fill="#1a150e" stroke="#e0b24a1c" />)}
-      <g fill="none" strokeLinecap="round">
-        <path d="M0 190 H860" stroke="#0b0906" strokeWidth="30" /><path d="M0 190 H860" stroke="#2b2317" strokeWidth="24" /><path d="M0 190 H860" stroke="#e0b24a33" strokeWidth="1.5" strokeDasharray="14 12" />
-        <path d="M430 0 V480" stroke="#0b0906" strokeWidth="30" /><path d="M430 0 V480" stroke="#2b2317" strokeWidth="24" /><path d="M430 0 V480" stroke="#e0b24a33" strokeWidth="1.5" strokeDasharray="14 12" />
-        <path d="M0 330 H700" stroke="#241d13" strokeWidth="14" /><path d="M330 0 V480" stroke="#241d13" strokeWidth="12" /><path d="M190 0 V480" stroke="#241d13" strokeWidth="12" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M430 45 V435" stroke="#131c26" strokeWidth="26" />
+        <path d="M85 240 H775" stroke="#131c26" strokeWidth="26" />
+        <path d="M430 240 L775 80" stroke="#131c26" strokeWidth="24" />
+        <path d="M620 75 V405" stroke="#131c26" strokeWidth="20" />
+        <path d="M250 75 V405" stroke="#131c26" strokeWidth="16" />
+        <path d="M100 135 H760" stroke="#131c26" strokeWidth="16" />
+        <path d="M100 360 H760" stroke="#131c26" strokeWidth="16" />
+        <path d="M250 300 H620" stroke="#131c26" strokeWidth="12" />
+        <path d="M430 45 V435" stroke="#d9a740" strokeWidth="10" opacity=".92" />
+        <path d="M85 240 H775" stroke="#d9a740" strokeWidth="10" opacity=".92" />
+        <path d="M430 240 L775 80" stroke="#d9a740" strokeWidth="9" opacity=".92" />
+        <path d="M620 75 V405" stroke="#c8952a" strokeWidth="8" opacity=".88" />
+        <path d="M250 75 V405" stroke="#5f5438" strokeWidth="5" opacity=".75" />
+        <path d="M100 135 H760" stroke="#5f5438" strokeWidth="5" opacity=".75" />
+        <path d="M100 360 H760" stroke="#5f5438" strokeWidth="5" opacity=".75" />
+        <path d="M250 300 H620" stroke="#5f5438" strokeWidth="4" opacity=".7" />
+        <path d="M430 45 V435" stroke="#fbe3a0" strokeWidth="1.5" strokeDasharray="14 10" opacity=".42" />
+        <path d="M85 240 H775" stroke="#fbe3a0" strokeWidth="1.5" strokeDasharray="14 10" opacity=".42" />
+        <path d="M430 240 L775 80" stroke="#fbe3a0" strokeWidth="1.5" strokeDasharray="12 10" opacity=".42" />
       </g>
-      {mapRoutes.map((route) => <path key={route.pathId} id={route.pathId} d={route.d} fill="none" stroke="#e0b24a" strokeOpacity={show(route.area) ? .55 : .12} strokeWidth={show(route.area) ? 3.5 : 2} strokeDasharray="2 9" strokeLinecap="round" />)}
+      {[[110, 80, 80, 45], [205, 80, 35, 45], [275, 80, 135, 45], [650, 80, 95, 45], [110, 150, 80, 70], [205, 150, 35, 70], [275, 150, 135, 70], [455, 150, 140, 70], [650, 150, 95, 70], [110, 260, 80, 80], [205, 260, 35, 80], [275, 260, 135, 80], [455, 260, 140, 80], [650, 260, 95, 80], [110, 375, 80, 40], [205, 375, 35, 40], [275, 375, 135, 40], [455, 375, 140, 40], [650, 375, 95, 40]].map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="6" fill="#101820" stroke="#d9a74018" />)}
+      {mapRoutes.map((route) => <path key={route.pathId} id={route.pathId} d={route.d} fill="none" stroke="#e0b24a" strokeOpacity={show(route.area) ? .62 : .14} strokeWidth={show(route.area) ? 3.5 : 2} strokeDasharray="2 9" strokeLinecap="round" />)}
       {mapStops.map(([x, y], index) => <circle key={index} className="map-stop" cx={x} cy={y} r="4" style={{ animationDelay: `${(index % 6) * 0.3}s` }} />)}
-      <text x="24" y="34" className="map-town-title">GREENWAY TOWN</text>
+      <text x="24" y="34" className="map-town-title">LUSAKA CBD</text>
       <text x="24" y="50" className="map-town-sub">LIVE COLLECTION GRID · 4 ROUTES</text>
-      <text x="322" y="232" className="map-area-label">Central Area</text>
-      <text x="618" y="332" className="map-area-label">East Route</text>
-      <text x="86" y="296" className="map-area-label">West Route</text>
-      <text x="366" y="74" className="map-area-label">North Zone</text>
+      <text x="395" y="245" className="map-area-label">Cairo Road</text>
+      <text x="430" y="225" className="map-area-label" textAnchor="middle">Freedom Way</text>
+      <text x="585" y="245" className="map-area-label">Church Road</text>
+      <text x="610" y="165" className="map-area-label" transform="rotate(-24 610 165)">Great East Road</text>
+      <g className="map-landmark"><circle cx="430" cy="240" r="6" fill="#f6d27c" /><text x="444" y="232" className="map-landmark-label">Freedom Statue</text></g>
+      <g className="map-landmark"><circle cx="430" cy="275" r="6" fill="#f6d27c" /><text x="444" y="288" className="map-landmark-label">City Market</text></g>
+      <g className="map-landmark"><circle cx="700" cy="295" r="6" fill="#f6d27c" /><text x="642" y="312" className="map-landmark-label">Intercity Bus Terminus</text></g>
+      <g className="map-landmark"><circle cx="185" cy="118" r="6" fill="#f6d27c" /><text x="118" y="108" className="map-landmark-label">National Assembly</text></g>
+      <g className="map-landmark"><circle cx="760" cy="90" r="6" fill="#f6d27c" /><text x="700" y="82" className="map-landmark-label">Arcades</text></g>
+      <text x="442" y="72" className="map-road-label" transform="rotate(90 442 72)">Cairo Road</text>
+      <text x="410" y="228" className="map-road-label">Freedom Way</text>
+      <text x="560" y="95" className="map-road-label" transform="rotate(90 560 95)">Church Road</text>
+      <text x="238" y="240" className="map-road-label" transform="rotate(90 238 240)">Cha Cha Cha Road</text>
+      <text x="400" y="123" className="map-road-label">Independence Avenue</text>
+      <text x="395" y="348" className="map-road-label">Lumumba Road</text>
+      <text x="600" y="150" className="map-road-label" transform="rotate(-24 600 150)">Great East Road</text>
       {mapRoutes.filter((route) => show(route.area)).map((route) => <g key={route.area} className="map-truck">
         <title>{route.team} · {route.area} · next stop {route.stop}</title>
         <circle r="21" fill="#e0b24a" opacity=".28" filter="url(#mapGlow)" />
@@ -971,7 +995,7 @@ function LiveMapPage() {
   const visible = mapRoutes.filter((route) => focus === "All routes" || route.area === focus);
   return <>
     <section className="panel map-page-panel">
-      <div className="panel-heading map-heading"><div><h2>Greenway Town · live collection map</h2><p>Follow every collection truck as it moves through town.</p></div><div style={{ display: "flex", gap: 8, alignItems: "center" }}><span className="live-pill"><i /> Live · updated {tick}s ago</span><button className="button button-secondary" onClick={() => setPaused((v) => !v)}>{paused ? "Resume" : "Pause"}</button></div></div>
+      <div className="panel-heading map-heading"><div><h2>Lusaka CBD · live collection map</h2><p>Follow every collection truck as it moves through town.</p></div><div style={{ display: "flex", gap: 8, alignItems: "center" }}><span className="live-pill"><i /> Live · updated {tick}s ago</span><button className="button button-secondary" onClick={() => setPaused((v) => !v)}>{paused ? "Resume" : "Pause"}</button></div></div>
       <div className="map-focus-bar">{["All routes", ...mapRoutes.map((route) => route.area)].map((name) => <button key={name} className={`map-focus ${focus === name ? "map-focus-active" : ""}`} onClick={() => setFocus(name)}>{name}</button>)}</div>
       <TownMap focus={focus} paused={paused} />
       <div className="map-legend"><span><i className="legend-truck" /> Collection truck</span><span><i className="legend-stop" /> Customer stop</span><span><i className="legend-route" /> Collection route</span><span className="map-legend-note">Map is drawn in CIRCUIT and moves on a live timer.</span></div>
@@ -996,7 +1020,7 @@ function Dashboard({ customers, bills, payments, deliveries, onNavigate, totalCo
   return <>
     <div className="stat-grid">{stats.map((stat) => <article className="stat-card" key={stat.label}><div className="stat-top"><span>{stat.label}</span><span className={`stat-icon stat-${stat.color}`}><Icon name={stat.icon} size={18} /></span></div><div className="stat-value">{stat.value}</div><div className="stat-bottom"><span className={stat.color === "red" ? "stat-warning" : "stat-change"}>{stat.change}</span><span>{stat.note}</span><svg className={`spark spark-${stat.color}`} viewBox="0 0 86 30" aria-hidden="true"><polyline points={stat.spark} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></div></article>)}</div>
     <div className="dashboard-map-row">
-      <section className="panel map-dash-panel"><div className="panel-heading"><div><h2>Live town map</h2><p>Trucks moving through Greenway Town right now</p></div><button className="text-link" onClick={() => onNavigate("Live Map")}>Open live map <Icon name="arrow" size={14} /></button></div><TownMap /></section>
+      <section className="panel map-dash-panel"><div className="panel-heading"><div><h2>Live town map</h2><p>Trucks moving through Lusaka CBD right now</p></div><button className="text-link" onClick={() => onNavigate("Live Map")}>Open live map <Icon name="arrow" size={14} /></button></div><TownMap /></section>
       <section className="panel fleet-panel"><div className="panel-heading"><div><h2>Trucks on route</h2><p>4 of 4 teams active</p></div><span className="live-pill"><i /> Live</span></div><div className="fleet-list">{mapRoutes.map((route) => <div className="fleet-row" key={route.area}><span className="fleet-icon"><Icon name="truck" size={15} /></span><div><strong>{route.team} · {route.area}</strong><span>Next stop · {route.stop}</span></div><b>{route.eta}</b></div>)}</div><button className="text-link fleet-link" onClick={() => onNavigate("Live Map")}>Track all trucks <Icon name="arrow" size={14} /></button></section>
     </div>
     <div className="dashboard-grid">
