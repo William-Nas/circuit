@@ -90,6 +90,11 @@ $$;
 revoke all on function public.record_payment(text, numeric, text, text) from public;
 revoke all on function public.record_payment(text, numeric, text, text) from anon, authenticated;
 
+-- Let the server role (secret key) use the tables and the payment function.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.customers, public.bills, public.payments, public.deliveries to service_role;
+grant execute on function public.record_payment(text, numeric, text, text) to service_role;
+
 -- Sample records (same as the demo data). Safe to run again: existing ids stay unchanged.
 insert into public.customers (id, name, area, type, phone, email, status, created_at) values
   ('CUS-2401', 'Amara Okafor', 'Central Area', 'Residential', '+234 803 555 0184', 'amara.okafor@email.com', 'Active', '2026-12-01T08:00:00Z'),
