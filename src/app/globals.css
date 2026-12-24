@@ -807,3 +807,9 @@ td strong { color: var(--text); font-size: 10px; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.auth-google { display: grid; gap: 10px; margin-top: 6px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-google .google-button-host { display: flex; justify-content: center; min-height: 40px; }
+.auth-hint { margin: 0; text-align: center; color: var(--muted); font-size: 11px; }

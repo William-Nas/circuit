@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   areas,
   billStatus,
@@ -69,6 +69,20 @@ const bottomNavigation: { name: PageKey; icon: IconName }[] = [
   { name: "Settings", icon: "settings" },
   { name: "Users", icon: "users" },
 ];
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: { client_id: string; callback: (response: { credential?: string }) => void }) => void;
+          renderButton: (parent: HTMLElement, options: { theme?: string; size?: string; text?: string; shape?: string; width?: number }) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
+
 const businessWhatsAppNumber = (process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER || "+234 800 555 0100").trim();
 const businessWhatsApp = { display: businessWhatsAppNumber, link: `https://wa.me/${businessWhatsAppNumber.replace(/\D/g, "")}` };
 const templates = [
@@ -164,6 +178,66 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+  useEffect(() => {
+    if (!googleClientId) return;
+    if (window.google?.accounts?.id) { setGoogleReady(true); return; }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => setGoogleReady(true);
+    document.head.appendChild(script);
+    return () => { /* keep script */ };
+  }, [googleClientId]);
+
+  useEffect(() => {
+    if (!googleReady || !googleClientId || !googleButtonRef.current) return;
+    try {
+      window.google!.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (response: { credential?: string }) => {
+          if (response.credential) handleGoogleCredential(response.credential);
+        },
+      });
+      googleButtonRef.current.innerHTML = "";
+      window.google!.accounts.id.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        text: "signin_with",
+        shape: "rectangular",
+        width: 320,
+      });
+    } catch (err) {
+      console.error("Google sign-in init failed", err);
+    }
+  }, [googleReady, portal]);
+
+  async function handleGoogleCredential(credential: string) {
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "google", portal, credential }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.user) {
+        setError(body.error || "Could not sign in with Google. Try again.");
+        return;
+      }
+      onAuthenticated(body.user as AuthUser);
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function switchPortal(next: "client" | "staff") {
     setPortal(next);
@@ -239,6 +313,11 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
           {error && <p className="auth-error" role="alert"><Icon name="bell" size={15} />{error}</p>}
           <button type="submit" className="auth-submit" disabled={busy}>{busy ? "Please wait..." : portal === "staff" ? "Log in to staff workspace" : mode === "signIn" ? "Log in" : "Create client account"}<Icon name="arrow" size={16} /></button>
         </form>
+        {googleClientId && <div className="auth-google">
+          <div className="auth-divider"><span>or</span></div>
+          <div ref={googleButtonRef} className="google-button-host" />
+          {!googleReady && <p className="auth-hint">Loading Google sign-in...</p>}
+        </div>}
         {portal === "client" ? <p className="auth-switch">{mode === "signIn" ? "New client?" : "Already have an account?"} <button type="button" onClick={() => switchMode(mode === "signIn" ? "signUp" : "signIn")}>{mode === "signIn" ? "Create an account" : "Log in"}</button></p> : <p className="auth-switch">Staff accounts are created by an administrator.</p>}
       </section>
     </div>

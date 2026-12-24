@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     return fail("Accounts need the Supabase connection. Check the server settings.", 503);
   }
 
-  let body: { action?: string; email?: string; password?: string; name?: string; phone?: string; portal?: string };
+  let body: { action?: string; email?: string; password?: string; name?: string; phone?: string; portal?: string; credential?: string };
   try {
     body = await request.json();
   } catch {
@@ -129,6 +129,112 @@ export async function POST(request: Request) {
       }
       await setSessionCookie(user, secure);
       return Response.json({ user });
+    }
+
+    if (action === "google") {
+      const credential = String(body.credential ?? "").trim();
+      if (!credential) return fail("Missing Google sign-in token.");
+      const clientId =
+        process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "";
+      if (!clientId) return fail("Google sign-in is not set up on the server.", 503);
+
+      // Verify the Google ID token with Google's tokeninfo endpoint.
+      let googleUser: { sub: string; email: string; name: string; email_verified: string | boolean } | null = null;
+      try {
+        const verifyResponse = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+          { cache: "no-store" },
+        );
+        if (!verifyResponse.ok) return fail("Google sign-in failed. Try again.");
+        const info = (await verifyResponse.json()) as Record<string, unknown>;
+        if (String(info.aud ?? "") !== clientId) return fail("Google sign-in failed. Try again.");
+        const iss = String(info.iss ?? "");
+        if (iss !== "https://accounts.google.com" && iss !== "accounts.google.com") {
+          return fail("Google sign-in failed. Try again.");
+        }
+        const exp = Number(info.exp ?? 0);
+        if (!exp || exp * 1000 < Date.now()) return fail("Google sign-in expired. Try again.");
+        const email = String(info.email ?? "").trim().toLowerCase();
+        if (!email) return fail("Google account has no email.");
+        if (info.email_verified !== true && String(info.email_verified).toLowerCase() !== "true") {
+          return fail("Google email is not verified.");
+        }
+        googleUser = {
+          sub: String(info.sub ?? ""),
+          email,
+          name: String(info.name ?? "").trim(),
+          email_verified: info.email_verified as string | boolean,
+        };
+      } catch {
+        return fail("Could not verify Google sign-in. Try again.", 500);
+      }
+
+      const portalResolved = portal === "staff" ? "staff" : "client";
+
+      // Find an existing Supabase user with this email.
+      let existingUser: { id: string; email: string; user_metadata?: Record<string, unknown> } | null = null;
+      try {
+        const { data: list, error: listError } = await supabase.auth.admin.listUsers({ perPage: 200 });
+        if (listError) return fail("Could not check accounts. Try again.", 500);
+        const found = (list?.users ?? []).find(
+          (u) => (u.email ?? "").toLowerCase() === googleUser!.email,
+        );
+        if (found) {
+          existingUser = { id: found.id, email: found.email ?? googleUser!.email, user_metadata: found.user_metadata as Record<string, unknown> };
+        }
+      } catch {
+        return fail("Could not check accounts. Try again.", 500);
+      }
+
+      let authUser: AuthUser;
+      if (existingUser) {
+        authUser = toAuthUser(existingUser.id, existingUser.email, existingUser.user_metadata);
+        if (portalResolved === "staff" && authUser.role !== "staff") {
+          return fail("This is a client account. Use the Client log in tab.");
+        }
+        if (portalResolved === "client" && authUser.role !== "client") {
+          return fail("This is a staff account. Use the Staff log in tab.");
+        }
+      } else {
+        // No account yet. Staff accounts must be created by an administrator.
+        if (portalResolved === "staff") {
+          return fail("No staff account found for this Google email. Contact an administrator.");
+        }
+        // Client: require a matching customer record.
+        const { data: matches, error: lookupError } = await supabase
+          .from("customers")
+          .select("id, email, phone, name")
+          .ilike("email", googleUser.email);
+        if (lookupError) return fail("Could not check customer records. Try again.", 500);
+        const customer = (matches ?? [])[0] as Record<string, unknown> | undefined;
+        if (!customer) {
+          return fail("No customer account matches this Google email. Contact CIRCUIT staff.");
+        }
+        const displayName = googleUser.name || String(customer.name ?? "").trim() || googleUser.email.split("@")[0];
+        const { data, error } = await supabase.auth.admin.createUser({
+          email: googleUser.email,
+          password: `G-${googleUser.sub}-${Date.now()}`,
+          email_confirm: true,
+          user_metadata: { name: displayName, role: "client" },
+        });
+        if (error || !data.user) {
+          const message = String(error?.message ?? "").toLowerCase();
+          if (message.includes("already") || message.includes("registered") || message.includes("exists")) {
+            // Race: re-fetch
+            const { data: list2 } = await supabase.auth.admin.listUsers({ perPage: 200 });
+            const found2 = (list2?.users ?? []).find((u) => (u.email ?? "").toLowerCase() === googleUser!.email);
+            if (!found2) return fail("Could not create the account. Try again.");
+            authUser = toAuthUser(found2.id, found2.email ?? googleUser.email, found2.user_metadata as Record<string, unknown>);
+          } else {
+            return fail("Could not create the account. Try again.");
+          }
+        } else {
+          authUser = toAuthUser(data.user.id, googleUser.email, { name: displayName, role: "client" });
+        }
+      }
+
+      await setSessionCookie(authUser, secure);
+      return Response.json({ user: authUser });
     }
 
     return fail("Unknown action.");
