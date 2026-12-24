@@ -143,6 +143,38 @@ export async function GET() {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  if (user.role === "client") {
+    // Clients get only their own customer record, bills and payments.
+    const { data: matches, error: customerError } = await supabase
+      .from("customers")
+      .select("*")
+      .ilike("email", user.email);
+    if (customerError) {
+      return Response.json({ error: customerError.message }, { status: 500 });
+    }
+    const own = (matches ?? [])[0] as DbRow | undefined;
+    if (!own) {
+      return Response.json({ role: "client", customers: [], bills: [], payments: [], deliveries: [], whatsapp: { connected: false } });
+    }
+    const ownId = String(own.id);
+    const [ownBills, ownPayments] = await Promise.all([
+      supabase.from("bills").select("*").eq("customer_id", ownId).order("created_at", { ascending: false }),
+      supabase.from("payments").select("*").eq("customer_id", ownId).order("date", { ascending: false }).order("created_at", { ascending: false }),
+    ]);
+    const ownError = ownBills.error ?? ownPayments.error;
+    if (ownError) {
+      return Response.json({ error: ownError.message }, { status: 500 });
+    }
+    return Response.json({
+      role: "client",
+      customers: [toCustomer(own)],
+      bills: (ownBills.data ?? []).map((row) => toBill(row as DbRow)),
+      payments: (ownPayments.data ?? []).map((row) => toPayment(row as DbRow)),
+      deliveries: [],
+      whatsapp: { connected: false },
+    });
+  }
+
   const [customers, bills, payments, deliveries] = await Promise.all([
     supabase.from("customers").select("*").order("id", { ascending: true }),
     supabase.from("bills").select("*").order("created_at", { ascending: false }),
@@ -156,6 +188,7 @@ export async function GET() {
   }
 
   return Response.json({
+    role: "staff",
     customers: (customers.data ?? []).map((row) => toCustomer(row as DbRow)),
     bills: (bills.data ?? []).map((row) => toBill(row as DbRow)),
     payments: (payments.data ?? []).map((row) => toPayment(row as DbRow)),
@@ -173,6 +206,9 @@ export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return Response.json({ error: "Please log in to continue." }, { status: 401 });
+  }
+  if (user.role !== "staff") {
+    return Response.json({ error: "Staff access is required for this action." }, { status: 403 });
   }
 
   let body: { action?: string; [key: string]: unknown };
@@ -245,7 +281,7 @@ export async function POST(request: Request) {
         const billId = String(body.billId ?? "");
         const amount = Number(body.amount);
         const method = String(body.method ?? "");
-        const recordedBy = String(body.recordedBy ?? "Admin");
+        const recordedBy = user.name || String(body.recordedBy ?? "Admin");
         if (!billId) return bad("Invoice is required.");
         if (!Number.isFinite(amount) || amount <= 0) return bad("Enter a payment amount.");
         if (!["Cash", "Mobile money", "Bank transfer"].includes(method)) return bad("Unknown payment method.");

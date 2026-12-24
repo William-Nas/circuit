@@ -16,7 +16,7 @@ import {
 } from "./data";
 
 type PageKey = "Dashboard" | "Live Map" | "Customers" | "Billing" | "Payments" | "WhatsApp" | "Areas" | "Reports" | "Settings" | "Users";
-type AuthUser = { id: string; email: string; name: string };
+type AuthUser = { id: string; email: string; name: string; role: "staff" | "client" };
 type IconName = "grid" | "users" | "receipt" | "wallet" | "message" | "chart" | "settings" | "map" | "bell" | "search" | "plus" | "arrow" | "calendar" | "download" | "more" | "clock" | "check" | "leaf" | "truck" | "close" | "edit" | "eye" | "send" | "chevron" | "filter" | "menu" | "logout" | "sun" | "moon" | "pin";
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -156,12 +156,20 @@ function Splash({ onDone }: { onDone: () => void }) {
 }
 
 function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated: (user: AuthUser) => void; theme: "light" | "dark"; onToggleTheme: () => void }) {
+  const [portal, setPortal] = useState<"client" | "staff">("client");
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  function switchPortal(next: "client" | "staff") {
+    setPortal(next);
+    if (next === "staff") setMode("signIn");
+    setError("");
+  }
 
   function switchMode(next: "signIn" | "signUp") {
     setMode(next);
@@ -177,7 +185,7 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
       const response = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: mode, name, email, password }),
+        body: JSON.stringify({ action: mode, portal, name, email, password, phone }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.user) {
@@ -210,25 +218,99 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
         <svg className="city-silhouette" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 113h65V69h24v44h27V45h42v68h28V83h42v30h28V31h30v82h20V61h48v52h36V50h23v63h44V81h53v32h32V19h35v94h25V57h49v56h30V35h28v78h42V73h43v40h35V42h29v71h53V63h34v50h40V26h33v87h33V72h45v41h27V48h39v65h28V87h55v26h44v77H0z" fill="#061e11" /><path d="M0 151h143v-37h54v37h94v-46h43v46h96v-29h57v29h79v-41h46v41h95v-26h55v26h93v-47h42v47h100v-34h47v34h92v-49h40v49h101v-24h58v24h105v39H0z" fill="#04180e" /></svg>
       </section>
       <section className="auth-card">
-        <div className="auth-tabs" role="tablist" aria-label="Account access">
+        <div className="auth-tabs" role="tablist" aria-label="Account side">
+          <button type="button" role="tab" aria-selected={portal === "client"} className={`auth-tab ${portal === "client" ? "auth-tab-active" : ""}`} onClick={() => switchPortal("client")}>Client</button>
+          <button type="button" role="tab" aria-selected={portal === "staff"} className={`auth-tab ${portal === "staff" ? "auth-tab-active" : ""}`} onClick={() => switchPortal("staff")}>Staff</button>
+        </div>
+        {portal === "client" ? <div className="auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" aria-selected={mode === "signIn"} className={`auth-tab ${mode === "signIn" ? "auth-tab-active" : ""}`} onClick={() => switchMode("signIn")}>Log in</button>
           <button type="button" role="tab" aria-selected={mode === "signUp"} className={`auth-tab ${mode === "signUp" ? "auth-tab-active" : ""}`} onClick={() => switchMode("signUp")}>Create account</button>
-        </div>
+        </div> : <div className="auth-tabs auth-tabs-single"><span className="auth-tab auth-tab-active">Staff log in</span></div>}
         <div className="auth-card-head">
-          <p className="eyebrow">CIRCUIT WORKSPACE</p>
-          <h2>{mode === "signIn" ? "Welcome back" : "Create your account"}</h2>
-          <p>{mode === "signIn" ? "Log in to open your operations dashboard." : "Sign up to start managing routes, bills and customers."}</p>
+          <p className="eyebrow">{portal === "client" ? "CLIENT PORTAL" : "STAFF WORKSPACE"}</p>
+          <h2>{portal === "client" ? (mode === "signIn" ? "Client log in" : "Create client account") : "Staff log in"}</h2>
+          <p>{portal === "client" ? (mode === "signIn" ? "Log in to see your own bills, payments and collection details." : "Use the email and WhatsApp number on your collection account.") : "Log in to open the operations dashboard."}</p>
         </div>
         <form className="auth-form" onSubmit={submit}>
-          {mode === "signUp" && <label className="auth-field"><span>Full name</span><input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" placeholder="e.g. Ada Nwosu" required minLength={2} /></label>}
-          <label className="auth-field"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="name@company.com" required /></label>
+          {portal === "client" && mode === "signUp" && <label className="auth-field"><span>Full name</span><input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" placeholder="e.g. Amara Okafor" required minLength={2} /></label>}
+          <label className="auth-field"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder={portal === "client" ? "Email on your account" : "name@circuit.ng"} required /></label>
+          {portal === "client" && mode === "signUp" && <label className="auth-field"><span>WhatsApp number</span><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="+234 803 555 0184" required minLength={7} /></label>}
           <label className="auth-field"><span>Password</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "signIn" ? "current-password" : "new-password"} placeholder="At least 6 characters" required minLength={6} /></label>
           {error && <p className="auth-error" role="alert"><Icon name="bell" size={15} />{error}</p>}
-          <button type="submit" className="auth-submit" disabled={busy}>{busy ? "Please wait..." : mode === "signIn" ? "Log in" : "Create account"}<Icon name="arrow" size={16} /></button>
+          <button type="submit" className="auth-submit" disabled={busy}>{busy ? "Please wait..." : portal === "staff" ? "Log in to staff workspace" : mode === "signIn" ? "Log in" : "Create client account"}<Icon name="arrow" size={16} /></button>
         </form>
-        <p className="auth-switch">{mode === "signIn" ? "New to CIRCUIT?" : "Already have an account?"} <button type="button" onClick={() => switchMode(mode === "signIn" ? "signUp" : "signIn")}>{mode === "signIn" ? "Create an account" : "Log in"}</button></p>
+        {portal === "client" ? <p className="auth-switch">{mode === "signIn" ? "New client?" : "Already have an account?"} <button type="button" onClick={() => switchMode(mode === "signIn" ? "signUp" : "signIn")}>{mode === "signIn" ? "Create an account" : "Log in"}</button></p> : <p className="auth-switch">Staff accounts are created by an administrator.</p>}
       </section>
     </div>
+  </div>;
+}
+
+function ClientPortal({ user, customers, bills, payments, loaded, mode, theme, onToggleTheme, onSignOut }: { user: AuthUser; customers: Customer[]; bills: Bill[]; payments: Payment[]; loaded: boolean; mode: "supabase" | "local" | "loading"; theme: "light" | "dark"; onToggleTheme: () => void; onSignOut: () => void }) {
+  const customer = customers[0] ?? null;
+  const ready = loaded && mode === "supabase";
+  const outstanding = bills.reduce((sum, bill) => sum + Math.max(0, bill.amount - bill.paidAmount), 0);
+  const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const nextDue = bills.filter((bill) => bill.paidAmount < bill.amount).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  const displayName = customer?.name || user.name;
+  const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "CL";
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="sidebar-brand"><Logo /></div>
+      <div className="workspace-label">CLIENT PORTAL</div>
+      <nav className="nav-list" aria-label="Client navigation">
+        <button className="nav-item nav-active"><Icon name="grid" size={18} /><span>My account</span></button>
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="profile-row">
+          <div className="profile-menu"><div className="avatar">{initials}</div><div className="profile-copy"><strong>{displayName}</strong><span>Client</span></div></div>
+          <button className="profile-logout" title="Log out" aria-label="Log out" onClick={onSignOut}><Icon name="logout" size={16} /></button>
+        </div>
+      </div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar">
+        <div className="breadcrumb"><span>Client portal</span><Icon name="chevron" size={13} /><strong>My account</strong></div>
+        <div className="topbar-actions">
+          <button className="icon-button theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
+          <button className="top-profile" onClick={onSignOut}><span>Log out</span><Icon name="logout" size={14} /></button>
+        </div>
+      </header>
+      <div className="page-wrap">
+        <div className="page-heading"><div><div className="eyebrow">CLIENT PORTAL</div><h1>My account</h1><p>Welcome, {displayName}. This page shows only your collection account.</p></div></div>
+        {!ready && <section className="panel data-panel"><div className="empty-state">{loaded && mode !== "supabase" ? "Your account data is not available right now. Try again later." : "Loading your account..."}</div></section>}
+        {ready && !customer && <section className="panel data-panel"><div className="empty-state">No customer record matches {user.email}. Contact CIRCUIT staff to link your account.</div></section>}
+        {ready && customer && <>
+          <div className="mini-stat-grid">
+            <article className="mini-stat"><span className="mini-stat-icon mini-0"><Icon name="wallet" size={17} /></span><span className="mini-stat-title">Outstanding balance</span><strong>{money(outstanding)}</strong><small>Unpaid invoices</small></article>
+            <article className="mini-stat"><span className="mini-stat-icon mini-1"><Icon name="clock" size={17} /></span><span className="mini-stat-title">Next payment due</span><strong>{nextDue ? new Date(`${nextDue.dueDate}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : "None"}</strong><small>{nextDue ? money(nextDue.amount - nextDue.paidAmount) + " due" : "All bills paid"}</small></article>
+            <article className="mini-stat"><span className="mini-stat-icon mini-2"><Icon name="check" size={17} /></span><span className="mini-stat-title">Total paid</span><strong>{money(totalPaid)}</strong><small>{payments.length} payment{payments.length === 1 ? "" : "s"}</small></article>
+            <article className="mini-stat"><span className="mini-stat-icon mini-3"><Icon name="users" size={17} /></span><span className="mini-stat-title">Account status</span><strong>{customer.status}</strong><small>{customer.id}</small></article>
+          </div>
+          <section className="panel data-panel">
+            <div className="section-toolbar"><div><h2>Account details</h2><p>Your collection profile</p></div><StatusBadge status={customer.status} /></div>
+            <div className="detail-list" style={{ padding: "0 20px 16px" }}>
+              <div><span>Customer ID</span><strong>{customer.id}</strong></div>
+              <div><span>Name</span><strong>{customer.name}</strong></div>
+              <div><span>Collection area</span><strong>{customer.area}</strong></div>
+              <div><span>Customer type</span><strong>{customer.type}</strong></div>
+              <div><span>WhatsApp number</span><strong>{customer.phone}</strong></div>
+              <div><span>Email address</span><strong>{customer.email || user.email}</strong></div>
+            </div>
+          </section>
+          <section className="panel data-panel">
+            <div className="section-toolbar"><div><h2>My invoices</h2><p>Your collection bills</p></div><span className="muted-caption">{bills.length} invoice{bills.length === 1 ? "" : "s"}</span></div>
+            <div className="table-scroll"><table><thead><tr><th>Bill number</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due date</th><th>Status</th></tr></thead><tbody>{bills.map((bill) => <tr key={bill.id}><td><strong className="invoice-id">{bill.id}</strong></td><td><strong>{money(bill.amount)}</strong></td><td>{money(bill.paidAmount)}</td><td>{money(Math.max(0, bill.amount - bill.paidAmount))}</td><td>{new Date(`${bill.dueDate}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td><td><StatusBadge status={billStatus(bill)} /></td></tr>)}</tbody></table>{bills.length === 0 && <div className="empty-state">No invoices on your account yet.</div>}</div>
+          </section>
+          <section className="panel data-panel">
+            <div className="section-toolbar"><div><h2>My payments</h2><p>Payments received on your account</p></div><span className="muted-caption">{payments.length} payment{payments.length === 1 ? "" : "s"}</span></div>
+            <div className="table-scroll"><table><thead><tr><th>Reference</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Date</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id}><td><strong className="invoice-id">{payment.id}</strong></td><td><span className="muted-id">{payment.billId}</span></td><td><strong>{money(payment.amount)}</strong></td><td><span className="method-chip"><span className="method-dot" />{payment.method}</span></td><td>{new Date(`${payment.date}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td></tr>)}</tbody></table>{payments.length === 0 && <div className="empty-state">No payments recorded yet.</div>}</div>
+          </section>
+          <section className="panel whatsapp-business"><span className="whatsapp-business-icon"><Icon name="message" size={18} /></span><div><span>Need help with your account?</span><strong>{businessWhatsApp.display}</strong></div><a className="text-link" href={businessWhatsApp.link} target="_blank" rel="noreferrer">Chat with us <Icon name="arrow" size={14} /></a></section>
+        </>}
+      </div>
+      <footer className="page-footer"><span>© 2026 CIRCUIT Operations</span><span><span className="online-dot" /> Client portal</span></footer>
+    </main>
   </div>;
 }
 
@@ -611,6 +693,7 @@ export default function Home() {
 
   if (splash || !authReady) return <Splash onDone={() => setSplash(false)} />;
   if (authRequired && !user) return <AuthScreen onAuthenticated={handleAuthenticated} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} />;
+  if (user && user.role === "client") return <ClientPortal user={user} customers={customers} bills={bills} payments={payments} loaded={loaded} mode={mode} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} onSignOut={signOut} />;
 
   return <div className="app-shell">
     {mobileNav && <button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}

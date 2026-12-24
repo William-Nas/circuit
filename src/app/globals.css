@@ -543,6 +543,9 @@ td strong { color: var(--text); font-size: 10px; font-weight: 650; }
 .auth-tab { height: 40px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 650; transition: background .15s, color .15s; }
 .auth-tab:hover { color: var(--text); }
 .auth-tab-active, .auth-tab-active:hover { color: var(--on-gold); background: linear-gradient(135deg, var(--gold-bright), var(--gold)); box-shadow: 0 4px 12px var(--gold-glow); }
+.auth-tabs + .auth-tabs { margin-top: 8px; }
+.auth-tabs-single { grid-template-columns: 1fr; }
+.auth-tabs-single .auth-tab { display: grid; place-items: center; }
 .auth-card-head { margin: 24px 0 18px; }
 .auth-card-head .eyebrow { margin-bottom: 7px; color: var(--gold-deep); font-size: 9px; }
 .auth-card-head h2 { margin: 0; color: var(--text); font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: -.2px; }

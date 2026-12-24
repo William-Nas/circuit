@@ -4,6 +4,7 @@ import {
   getSessionUser,
   setSessionCookie,
   type AuthUser,
+  type UserRole,
 } from "../../../lib/auth";
 
 function getAdmin(): SupabaseClient | null {
@@ -19,13 +20,22 @@ function isSecure(request: Request) {
   return request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:";
 }
 
+function userRole(metadata: Record<string, unknown> | undefined): UserRole {
+  // Staff accounts already existed before roles were added, so a missing role means staff.
+  return metadata?.role === "client" ? "client" : "staff";
+}
+
 function toAuthUser(id: string, email: string, metadata: Record<string, unknown> | undefined): AuthUser {
   const rawName = metadata && typeof metadata.name === "string" ? metadata.name.trim() : "";
-  return { id, email, name: rawName || email.split("@")[0] };
+  return { id, email, name: rawName || email.split("@")[0], role: userRole(metadata) };
 }
 
 function fail(message: string, status = 400) {
   return Response.json({ error: message }, { status });
+}
+
+function digits(value: string) {
+  return value.replace(/\D/g, "");
 }
 
 export async function GET() {
@@ -43,7 +53,7 @@ export async function POST(request: Request) {
     return fail("Accounts need the Supabase connection. Check the server settings.", 503);
   }
 
-  let body: { action?: string; email?: string; password?: string; name?: string };
+  let body: { action?: string; email?: string; password?: string; name?: string; phone?: string; portal?: string };
   try {
     body = await request.json();
   } catch {
@@ -61,6 +71,8 @@ export async function POST(request: Request) {
   const email = String(body.email ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
   const name = String(body.name ?? "").trim();
+  const phone = String(body.phone ?? "").trim();
+  const portal = body.portal === "staff" ? "staff" : body.portal === "client" ? "client" : "";
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return fail("Enter a valid email address.");
@@ -71,12 +83,25 @@ export async function POST(request: Request) {
 
   try {
     if (action === "signUp") {
+      // Public sign-up creates client accounts only. Staff accounts are made by an administrator.
       if (name.length < 2) return fail("Enter your full name.");
+      if (digits(phone).length < 7) return fail("Enter the WhatsApp number on your collection account.");
+      const { data: matches, error: lookupError } = await supabase
+        .from("customers")
+        .select("id, email, phone")
+        .ilike("email", email);
+      if (lookupError) return fail("Could not check the customer records. Try again.", 500);
+      const customer = (matches ?? []).find(
+        (row) => digits(String((row as Record<string, unknown>).phone ?? "")) === digits(phone),
+      ) as Record<string, unknown> | undefined;
+      if (!customer) {
+        return fail("No customer account matches this email and WhatsApp number. Contact CIRCUIT staff.");
+      }
       const { data, error } = await supabase.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
-        user_metadata: { name },
+        user_metadata: { name, role: "client" },
       });
       if (error || !data.user) {
         const message = String(error?.message ?? "").toLowerCase();
@@ -85,7 +110,7 @@ export async function POST(request: Request) {
         }
         return fail("Could not create the account. Try again.");
       }
-      const user = toAuthUser(data.user.id, email, data.user.user_metadata);
+      const user = toAuthUser(data.user.id, email, { name, role: "client" });
       await setSessionCookie(user, secure);
       return Response.json({ user });
     }
@@ -96,6 +121,12 @@ export async function POST(request: Request) {
         return fail("Wrong email or password.");
       }
       const user = toAuthUser(data.user.id, email, data.user.user_metadata);
+      if (portal === "staff" && user.role !== "staff") {
+        return fail("This is a client account. Use the Client log in tab.");
+      }
+      if (portal === "client" && user.role !== "client") {
+        return fail("This is a staff account. Use the Staff log in tab.");
+      }
       await setSessionCookie(user, secure);
       return Response.json({ user });
     }
