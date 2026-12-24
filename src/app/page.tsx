@@ -64,6 +64,8 @@ const bottomNavigation: { name: PageKey; icon: IconName }[] = [
   { name: "Settings", icon: "settings" },
   { name: "Users", icon: "users" },
 ];
+const businessWhatsAppNumber = (process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER || "+234 800 555 0100").trim();
+const businessWhatsApp = { display: businessWhatsAppNumber, link: `https://wa.me/${businessWhatsAppNumber.replace(/\D/g, "")}` };
 const templates = [
   { title: "Bills are ready", text: "Hi {name}, your {month} collection bill is ready. View your account or contact our team if you have any questions." },
   { title: "Bill is due in 5 days", text: "A friendly reminder that your collection bill is due in 5 days. Thank you for keeping our city clean!" },
@@ -143,6 +145,7 @@ export default function Home() {
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [userRole, setUserRole] = useState("Admin");
   const [userStatus, setUserStatus] = useState("Active");
+  const [whatsappConnected, setWhatsappConnected] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +160,7 @@ export default function Home() {
           setBills(data.bills ?? initialBills);
           setPayments(data.payments ?? initialPayments);
           setDeliveries(data.deliveries ?? initialDeliveries);
+          setWhatsappConnected(Boolean(data.whatsapp?.connected));
           nextMode = "supabase";
         } else if (response.status !== 503) {
           console.error("Could not load data from the database", response.status);
@@ -337,14 +341,39 @@ export default function Home() {
   async function sendMessage(schedule = false) {
     const template = templates[selectedTemplate];
     const chosen = customerById.get(messageCustomer);
-    const recipient = recipientMode === "Area customers" ? `${messageArea} · ${customers.filter((c) => c.area === messageArea && c.status === "Active").length} customers` : recipientMode === "Selected customer" ? chosen?.name ?? "Selected customer" : `All customers · ${customers.filter((c) => c.status === "Active").length} customers`;
+    const activeCustomers = customers.filter((c) => c.status === "Active");
+    const inArea = activeCustomers.filter((c) => c.area === messageArea);
+    const targets = recipientMode === "Area customers" ? inArea : recipientMode === "Selected customer" ? (chosen && chosen.status === "Active" ? [chosen] : []) : activeCustomers;
+    const recipient = recipientMode === "Area customers" ? `${messageArea} · ${inArea.length} customers` : recipientMode === "Selected customer" ? chosen?.name ?? "Selected customer" : `All customers · ${activeCustomers.length} customers`;
     const entry: Delivery = { id: `MSG-${String(Date.now()).slice(-4)}`, template: template.title, recipient, date: schedule ? "Scheduled for tomorrow" : "Just now", status: schedule ? "Scheduled" : "Sent" };
+    if (!schedule && targets.length === 0) {
+      showToast("No active customers match this recipient choice.");
+      return;
+    }
+    const messages = targets.map((customer) => ({
+      phone: customer.phone,
+      text: template.text.replaceAll("{name}", customer.name).replaceAll("{month}", "October").replaceAll("{day}", "Wednesday, October 15"),
+    }));
     try {
-      const result = await api<{ delivery: Delivery }>("createDelivery", { delivery: entry });
+      if (schedule) {
+        const result = await api<{ delivery: Delivery }>("createDelivery", { delivery: entry });
+        setDeliveries((current) => [result?.delivery ?? entry, ...current]);
+        showToast("Message scheduled successfully.");
+        return;
+      }
+      const result = await api<{ delivery?: Delivery; sent?: number; failed?: number; configured?: boolean; error?: string }>("sendWhatsApp", { delivery: entry, messages });
       setDeliveries((current) => [result?.delivery ?? entry, ...current]);
-      showToast(schedule ? "Message scheduled successfully." : "Message sent to the delivery queue.");
+      if (!result) {
+        showToast("Message logged in demo mode. Connect Meta WhatsApp to send.");
+      } else if (!result.configured) {
+        showToast("Message logged. Meta WhatsApp is not connected yet.");
+      } else if ((result.failed ?? 0) > 0) {
+        showToast(`Sent to ${result.sent} of ${messages.length}. ${result.error ?? "Some messages failed."}`);
+      } else {
+        showToast(`Message sent to ${result.sent} customer${result.sent === 1 ? "" : "s"}.`);
+      }
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Could not log message.");
+      showToast(error instanceof Error ? error.message : "Could not send message.");
     }
   }
 
@@ -421,7 +450,7 @@ export default function Home() {
         </section>}
         {page === "Billing" && <BillingPage bills={filteredBills} customers={customers} customerName={customerName} onCreate={() => setModal("bill")} onFilter={setBillFilter} filter={billFilter} onRecord={() => setModal("payment")} />}
         {page === "Payments" && <PaymentsPage payments={filteredPayments} customerName={customerName} bills={bills} onRecord={() => setModal("payment")} />}
-        {page === "WhatsApp" && <WhatsAppPage customers={customers} deliveries={deliveries} template={selectedTemplate} setTemplate={setSelectedTemplate} recipientMode={recipientMode} setRecipientMode={setRecipientMode} area={messageArea} setArea={setMessageArea} customer={messageCustomer} setCustomer={setMessageCustomer} onSend={sendMessage} />}
+        {page === "WhatsApp" && <WhatsAppPage customers={customers} deliveries={deliveries} template={selectedTemplate} setTemplate={setSelectedTemplate} recipientMode={recipientMode} setRecipientMode={setRecipientMode} area={messageArea} setArea={setMessageArea} customer={messageCustomer} setCustomer={setMessageCustomer} onSend={sendMessage} connected={whatsappConnected} />}
         {page === "Areas" && <AreasPage />}
         {page === "Reports" && <ReportsPage bills={bills} payments={payments} customers={customers} outstanding={outstanding} totalCollected={totalCollected} onExport={exportReport} />}
         {page === "Settings" && <SettingsPage onSave={() => { setSettingsSaved(true); showToast("Company settings saved."); }} saved={settingsSaved} />}
@@ -476,9 +505,9 @@ function PaymentsPage({ payments, customerName, bills, onRecord }: { payments: P
   return <><div className="mini-stat-grid payment-stats">{[{ title: "Total collected", value: money(collected), icon: "wallet" as IconName, color: "green" }, { title: "Cash payments", value: money(byMethod("Cash")), icon: "receipt" as IconName, color: "orange" }, { title: "Mobile money", value: money(byMethod("Mobile money")), icon: "message" as IconName, color: "lime" }, { title: "Bank transfers", value: money(byMethod("Bank transfer")), icon: "chart" as IconName, color: "blue" }].map((item) => <article className="payment-stat" key={item.title}><span className={`payment-stat-icon ${item.color}`}><Icon name={item.icon} size={17} /></span><span>{item.title}</span><strong>{item.value}</strong><small>this month</small></article>)}</div><section className="panel data-panel"><div className="section-toolbar"><div><h2>Payment history</h2><p>All recorded customer transactions</p></div><Button icon="plus" onClick={onRecord}>Record payment</Button></div><div className="table-filters"><span className="results-note"><Icon name="check" size={15} /> Payments are matched to invoices automatically</span></div><div className="table-scroll"><table><thead><tr><th>Transaction ref.</th><th>Customer</th><th>Invoice number</th><th>Amount</th><th>Payment method</th><th>Payment date</th><th>Recorded by</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id}><td><strong className="invoice-id">{payment.id}</strong></td><td>{customerName(payment.customerId)}</td><td><span className="muted-id">{bills.find((bill) => bill.id === payment.billId)?.id ?? payment.billId}</span></td><td><strong>{money(payment.amount)}</strong></td><td><span className="method-chip"><span className="method-dot" />{payment.method}</span></td><td>{new Date(`${payment.date}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td><td>{payment.recordedBy}</td></tr>)}</tbody></table>{payments.length === 0 && <div className="empty-state">No payments match your search.</div>}</div><div className="table-footer"><span><strong>{payments.length}</strong> transactions</span><div className="pagination"><button disabled>Previous</button><button className="pagination-active">1</button><button disabled>Next</button></div></div></section></>;
 }
 
-function WhatsAppPage({ customers, deliveries, template, setTemplate, recipientMode, setRecipientMode, area, setArea, customer, setCustomer, onSend }: { customers: Customer[]; deliveries: Delivery[]; template: number; setTemplate: (value: number) => void; recipientMode: string; setRecipientMode: (value: string) => void; area: string; setArea: (value: string) => void; customer: string; setCustomer: (value: string) => void; onSend: (schedule?: boolean) => void }) {
+function WhatsAppPage({ customers, deliveries, template, setTemplate, recipientMode, setRecipientMode, area, setArea, customer, setCustomer, onSend, connected }: { customers: Customer[]; deliveries: Delivery[]; template: number; setTemplate: (value: number) => void; recipientMode: string; setRecipientMode: (value: string) => void; area: string; setArea: (value: string) => void; customer: string; setCustomer: (value: string) => void; onSend: (schedule?: boolean) => void; connected: boolean }) {
   const preview = templates[template].text.replace("{name}", customers.find((item) => item.id === customer)?.name ?? "there").replace("{month}", "October").replace("{day}", "Wednesday, October 15");
-  return <><div className="messaging-layout"><section className="panel template-panel"><div className="panel-heading"><div><h2>Message templates</h2><p>Choose a message to get started</p></div><Badge tone="green">4 templates</Badge></div><div className="template-list">{templates.map((item, index) => <button key={item.title} className={`template-option ${template === index ? "template-selected" : ""}`} onClick={() => setTemplate(index)}><span className="template-radio">{template === index && <i />}</span><span className="template-copy"><strong>{item.title}</strong><small>{item.text.slice(0, 72)}…</small></span><Icon name="chevron" size={16} /></button>)}</div><button className="add-template" onClick={() => window.alert("Custom templates can be configured in Settings.")}><Icon name="plus" size={15} /> Create a custom template</button></section><section className="panel composer-panel"><div className="panel-heading"><div><h2>Compose message</h2><p>Preview and send your update</p></div><span className="whatsapp-label"><Icon name="message" size={14} /> WhatsApp</span></div><div className="composer-fields"><Field label="Send to"><select value={recipientMode} onChange={(event) => setRecipientMode(event.target.value)}><option>All customers</option><option>Area customers</option><option>Selected customer</option></select></Field>{recipientMode === "Area customers" && <Field label="Collection area"><select value={area} onChange={(event) => setArea(event.target.value)}>{areas.map((item) => <option key={item.name}>{item.name}</option>)}</select></Field>}{recipientMode === "Selected customer" && <Field label="Customer"><select value={customer} onChange={(event) => setCustomer(event.target.value)}>{customers.filter((item) => item.status === "Active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>}</div><div className="preview-label">MESSAGE PREVIEW</div><div className="phone-preview"><div className="phone-top"><span className="phone-avatar">C</span><span><strong>CIRCUIT Collections</strong><small>business account</small></span><Icon name="more" size={16} /></div><div className="phone-chat"><div className="chat-bubble">{preview}<time>9:41 AM <Icon name="check" size={11} /></time></div></div><div className="phone-compose"><span>Message</span><div><Icon name="leaf" size={15} /><Icon name="send" size={14} /></div></div></div><div className="composer-actions"><Button kind="secondary" icon="calendar" onClick={() => onSend(true)}>Schedule send</Button><Button icon="send" onClick={() => onSend(false)}>Send now</Button></div></section></div><section className="panel data-panel delivery-panel"><div className="section-toolbar"><div><h2>Delivery log</h2><p>Track your recent messages</p></div><button className="text-link">View all <Icon name="arrow" size={14} /></button></div><div className="table-scroll"><table><thead><tr><th>Message</th><th>Recipient</th><th>Date sent</th><th>Delivery status</th></tr></thead><tbody>{deliveries.map((item) => <tr key={item.id}><td><div className="message-cell"><span className="message-table-icon"><Icon name="message" size={15} /></span><span><strong>{item.template}</strong><small>{item.id}</small></span></div></td><td>{item.recipient}</td><td>{item.date}</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody></table></div></section></>;
+  return <><section className="panel whatsapp-business"><span className="whatsapp-business-icon"><Icon name="message" size={18} /></span><div><span>Meta WhatsApp Business number</span><strong>{businessWhatsApp.display}</strong></div><Badge tone={connected ? "green" : "neutral"}>{connected ? "Connected" : "Not connected"}</Badge><a className="text-link" href={businessWhatsApp.link} target="_blank" rel="noreferrer">Chat <Icon name="arrow" size={14} /></a></section><div className="messaging-layout"><section className="panel template-panel"><div className="panel-heading"><div><h2>Message templates</h2><p>Choose a message to get started</p></div><Badge tone="green">4 templates</Badge></div><div className="template-list">{templates.map((item, index) => <button key={item.title} className={`template-option ${template === index ? "template-selected" : ""}`} onClick={() => setTemplate(index)}><span className="template-radio">{template === index && <i />}</span><span className="template-copy"><strong>{item.title}</strong><small>{item.text.slice(0, 72)}…</small></span><Icon name="chevron" size={16} /></button>)}</div><button className="add-template" onClick={() => window.alert("Custom templates can be configured in Settings.")}><Icon name="plus" size={15} /> Create a custom template</button></section><section className="panel composer-panel"><div className="panel-heading"><div><h2>Compose message</h2><p>Preview and send your update</p></div><span className="whatsapp-label"><Icon name="message" size={14} /> WhatsApp</span></div><div className="composer-fields"><Field label="Send to"><select value={recipientMode} onChange={(event) => setRecipientMode(event.target.value)}><option>All customers</option><option>Area customers</option><option>Selected customer</option></select></Field>{recipientMode === "Area customers" && <Field label="Collection area"><select value={area} onChange={(event) => setArea(event.target.value)}>{areas.map((item) => <option key={item.name}>{item.name}</option>)}</select></Field>}{recipientMode === "Selected customer" && <Field label="Customer"><select value={customer} onChange={(event) => setCustomer(event.target.value)}>{customers.filter((item) => item.status === "Active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>}</div><div className="preview-label">MESSAGE PREVIEW</div><div className="phone-preview"><div className="phone-top"><span className="phone-avatar">C</span><span><strong>CIRCUIT Collections</strong><small>{businessWhatsApp.display}</small></span><Icon name="more" size={16} /></div><div className="phone-chat"><div className="chat-bubble">{preview}<time>9:41 AM <Icon name="check" size={11} /></time></div></div><div className="phone-compose"><span>Message</span><div><Icon name="leaf" size={15} /><Icon name="send" size={14} /></div></div></div><div className="composer-actions"><Button kind="secondary" icon="calendar" onClick={() => onSend(true)}>Schedule send</Button><Button icon="send" onClick={() => onSend(false)}>Send now</Button></div></section></div><section className="panel data-panel delivery-panel"><div className="section-toolbar"><div><h2>Delivery log</h2><p>Track your recent messages</p></div><button className="text-link">View all <Icon name="arrow" size={14} /></button></div><div className="table-scroll"><table><thead><tr><th>Message</th><th>Recipient</th><th>Date sent</th><th>Delivery status</th></tr></thead><tbody>{deliveries.map((item) => <tr key={item.id}><td><div className="message-cell"><span className="message-table-icon"><Icon name="message" size={15} /></span><span><strong>{item.template}</strong><small>{item.id}</small></span></div></td><td>{item.recipient}</td><td>{item.date}</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody></table></div></section></>;
 }
 
 function AreasPage() {

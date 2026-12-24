@@ -38,6 +38,49 @@ function getClient(): SupabaseClient | null {
   });
 }
 
+type WhatsAppMessage = {
+  phone: string;
+  text: string;
+};
+
+function getWhatsAppConfig() {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const version = process.env.WHATSAPP_API_VERSION || "v27.0";
+  if (!token || !phoneNumberId) return null;
+  return { token, phoneNumberId, version };
+}
+
+function toWhatsAppNumber(phone: string) {
+  return phone.replace(/\D/g, "");
+}
+
+async function sendWhatsAppMessage(config: { token: string; phoneNumberId: string; version: string }, message: WhatsAppMessage) {
+  const to = toWhatsAppNumber(String(message?.phone ?? ""));
+  const text = String(message?.text ?? "").trim();
+  if (!to || !text) return { ok: false, error: "A customer has no valid phone number." };
+  try {
+    const response = await fetch(`https://graph.facebook.com/${config.version}/${config.phoneNumberId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "text",
+        text: { body: text },
+      }),
+    });
+    const result = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
+    if (!response.ok) {
+      return { ok: false, error: String(result?.error?.message ?? `Meta rejected the message (${response.status}).`) };
+    }
+    return { ok: true, error: "" };
+  } catch {
+    return { ok: false, error: "Could not reach Meta. Check the server network." };
+  }
+}
+
 function bad(message: string) {
   return Response.json({ error: message }, { status: 400 });
 }
@@ -111,6 +154,7 @@ export async function GET() {
     bills: (bills.data ?? []).map((row) => toBill(row as DbRow)),
     payments: (payments.data ?? []).map((row) => toPayment(row as DbRow)),
     deliveries: (deliveries.data ?? []).map((row) => toDelivery(row as DbRow)),
+    whatsapp: { connected: Boolean(getWhatsAppConfig()) },
   });
 }
 
@@ -226,6 +270,49 @@ export async function POST(request: Request) {
           .single();
         if (error) throw error;
         return Response.json({ delivery: toDelivery(data as DbRow) });
+      }
+
+      case "sendWhatsApp": {
+        const delivery = body.delivery as DeliveryInput | undefined;
+        const messages = Array.isArray(body.messages) ? (body.messages as WhatsAppMessage[]) : [];
+        if (!delivery?.id || !delivery.template || !delivery.recipient) {
+          return bad("Message id, template and recipient are required.");
+        }
+        if (messages.length === 0) {
+          return bad("Choose at least one active customer with a WhatsApp number.");
+        }
+        const config = getWhatsAppConfig();
+        let sent = 0;
+        let error = "";
+        if (config) {
+          for (const message of messages) {
+            const result = await sendWhatsAppMessage(config, message);
+            if (result.ok) sent += 1;
+            else if (!error) error = result.error;
+          }
+          if (sent === 0) {
+            return Response.json({ error: error || "Meta did not send the message.", sent: 0, failed: messages.length, configured: true }, { status: 502 });
+          }
+        }
+        const { data, error: dbError } = await supabase
+          .from("deliveries")
+          .insert({
+            id: delivery.id,
+            template: delivery.template,
+            recipient: delivery.recipient,
+            date: delivery.date,
+            status: config ? "Sent" : delivery.status,
+          })
+          .select()
+          .single();
+        if (dbError) throw dbError;
+        return Response.json({
+          delivery: toDelivery(data as DbRow),
+          sent,
+          failed: messages.length - sent,
+          configured: Boolean(config),
+          error: error || undefined,
+        });
       }
 
       default:

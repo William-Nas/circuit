@@ -257,6 +257,13 @@ td strong { color: #303d34; font-size: 10px; font-weight: 620; }
 .template-option > svg { color: #a5ada6; }
 .add-template { display: flex; align-items: center; gap: 6px; margin-top: 15px; padding: 0; border: 0; color: var(--green); background: transparent; font-size: 9px; font-weight: 630; }
 .whatsapp-label { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 99px; color: #18854b; background: #e9f7ee; font-size: 8px; font-weight: 650; }
+.whatsapp-business { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; padding: 13px 17px; }
+.whatsapp-business-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #18854b; background: #e9f7ee; }
+.whatsapp-business > div { flex: 1; min-width: 0; }
+.whatsapp-business > div span, .whatsapp-business > div strong { display: block; }
+.whatsapp-business > div span { color: #929a93; font-size: 8px; font-weight: 650; letter-spacing: .4px; text-transform: uppercase; }
+.whatsapp-business > div strong { margin-top: 3px; color: #334138; font-size: 12px; font-weight: 700; }
+.whatsapp-business .text-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; white-space: nowrap; }
 .composer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; }
 .composer-fields .field:only-child { grid-column: 1 / -1; }
 .field { display: grid; gap: 6px; color: #667168; font-size: 9px; font-weight: 600; }

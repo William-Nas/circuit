@@ -31,18 +31,35 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-or-secret-key
 
 The browser never talks to the database directly. All reads and writes go through the server route `src/app/api/circuit/route.ts`, which uses the secret key. Row Level Security is enabled with no public policies, so public keys cannot read or change the data.
 
+## Connect WhatsApp Business (Meta)
+
+1. Create an app at [Meta for Developers](https://developers.facebook.com/apps/) with the **WhatsApp** product.
+2. Open **WhatsApp → API Setup**. Copy the **Phone number ID**, the **WhatsApp Business Account ID** and a **permanent access token** (create a System User token in Business Settings with the `whatsapp_business_messaging` permission).
+3. Add these values to `.env.local` (see `.env.example`):
+
+```bash
+NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER=+234 800 555 0100
+WHATSAPP_PHONE_NUMBER_ID=your-whatsapp-phone-number-id
+WHATSAPP_ACCESS_TOKEN=your-whatsapp-access-token
+WHATSAPP_API_VERSION=v27.0
+```
+
+4. Restart `npm run dev` and open **WhatsApp**. The business number card shows **Connected**.
+
+**Send now** sends each recipient a real WhatsApp text message through the Meta Cloud API. Meta only delivers free-form text inside the 24-hour customer service window. To start a new conversation, create and get approval for a message template in **WhatsApp Manager → Message templates**, then send that template.
+
 ## Deploy on Vercel
 
 1. Push the repository to GitHub.
 2. In [Vercel](https://vercel.com/new), import the repository. Vercel detects Next.js automatically.
-3. Add the environment variables `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Production, Preview and Development.
+3. Add the environment variables `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_API_VERSION` to Production, Preview and Development.
 4. Deploy.
 
 ## Included workflows
 
 - Search and filter customers, add and edit their details, and activate or deactivate accounts.
 - Create invoices and record full or partial payments; invoice balances and payment statuses update automatically.
-- Select WhatsApp templates, choose recipients, preview messages, and add sends or scheduled messages to the delivery log.
+- Select WhatsApp templates, choose recipients, preview messages, send real WhatsApp messages through the Meta Cloud API, and add sends or scheduled messages to the delivery log.
 - Review collection routes, export billing reports as CSV, and update company preferences and team roles.
 - Responsive layouts for desktop, tablet and mobile.
 
