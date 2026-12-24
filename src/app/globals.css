@@ -2,32 +2,36 @@
 
 :root {
   color-scheme: light;
-  --gold: #c8952a;
-  --gold-bright: #ecc264;
-  --gold-deep: #9a6f14;
-  --gold-soft: #f7ecd0;
-  --gold-glow: #d4a13a33;
-  --bg: #f9f5ea;
-  --surface: #fffdf8;
-  --surface-2: #f4eede;
-  --surface-3: #ebe2cc;
-  --text: #1c1710;
+  --gold: #b8892a;
+  --gold-bright: #d9a740;
+  --gold-deep: #8a6410;
+  --gold-soft: #f3e6c2;
+  --gold-glow: #d4a13a22;
+  --emerald: #1f9d6b;
+  --emerald-soft: #dff3ea;
+  --emerald-glow: #1f9d6b22;
+  --obsidian: #0b0d0c;
+  --bg: #f4f1e8;
+  --surface: #fbf8f0;
+  --surface-2: #f0eadc;
+  --surface-3: #e6dfcc;
+  --text: #1a1710;
   --text-soft: #4a4133;
   --muted: #7e7460;
   --faint: #a3977c;
-  --line: #eadfc7;
-  --line-2: #f2ebda;
-  --input-bg: #fffdf8;
-  --row-hover: #fdf9ee;
-  --thead: #faf5e8;
-  --sidebar: #0d0b08;
+  --line: #e4dac0;
+  --line-2: #efe7d2;
+  --input-bg: #fbf8f0;
+  --row-hover: #f7f1e2;
+  --thead: #f6f0e0;
+  --sidebar: #0b0d0c;
   --sidebar-text: #d9ceb8;
   --sidebar-muted: #8f836c;
   --sidebar-line: #ffffff1c;
   --on-gold: #1b1405;
   --shadow: 0 2px 10px #4a340508;
-  --ring: #c8952a55;
-  --ok: #1e9b57;
+  --ring: #b8892a55;
+  --ok: #1f9d6b;
   --warn: #cc8610;
   --bad: #d94a4a;
   --info: #3f78cf;
@@ -35,30 +39,34 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --gold: #e0b24a;
+  --gold: #e6b94a;
   --gold-bright: #f6d27c;
   --gold-deep: #b8892a;
   --gold-soft: #2b2111;
-  --gold-glow: #e0b24a26;
-  --bg: #0a0806;
-  --surface: #13100b;
-  --surface-2: #1a1610;
-  --surface-3: #231d14;
-  --text: #f5eedf;
-  --text-soft: #d9cdb6;
-  --muted: #a4977f;
-  --faint: #7e725d;
-  --line: #2a2217;
-  --line-2: #211b12;
-  --input-bg: #18130d;
-  --row-hover: #1a150f;
-  --thead: #17120c;
-  --sidebar: #070604;
+  --gold-glow: #e6b94a22;
+  --emerald: #34d399;
+  --emerald-soft: #0f2a1f;
+  --emerald-glow: #34d39922;
+  --obsidian: #060807;
+  --bg: #060807;
+  --surface: #0f1211;
+  --surface-2: #161a18;
+  --surface-3: #1f2421;
+  --text: #f2efe6;
+  --text-soft: #d6d0c2;
+  --muted: #9a9588;
+  --faint: #6f6a5f;
+  --line: #232825;
+  --line-2: #1a1e1c;
+  --input-bg: #121614;
+  --row-hover: #141917;
+  --thead: #101412;
+  --sidebar: #040605;
   --sidebar-line: #ffffff14;
   --on-gold: #181203;
   --shadow: 0 2px 12px #00000059;
-  --ring: #e0b24a66;
-  --ok: #46c07c;
+  --ring: #e6b94a66;
+  --ok: #34d399;
   --warn: #e3a233;
   --bad: #ee6b6b;
   --info: #6b9be8;
@@ -66,7 +74,7 @@
 
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--bg); }
-body { margin: 0; min-height: 100vh; color: var(--text); background: radial-gradient(1100px 460px at 85% -8%, var(--gold-glow), transparent 62%), var(--bg); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: 100vh; color: var(--text); background: radial-gradient(900px 420px at 85% -8%, var(--gold-glow), transparent 62%), radial-gradient(700px 360px at 8% 108%, var(--emerald-glow), transparent 60%), var(--bg); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }

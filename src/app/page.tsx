@@ -291,7 +291,6 @@ function AuthScreen({ onAuthenticated, theme, onToggleTheme }: { onAuthenticated
           <li><span><Icon name="receipt" size={14} /></span>Create bills and record payments</li>
           <li><span><Icon name="message" size={14} /></span>Send WhatsApp updates to customers</li>
         </ul>
-        <svg className="city-silhouette" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 113h65V69h24v44h27V45h42v68h28V83h42v30h28V31h30v82h20V61h48v52h36V50h23v63h44V81h53v32h32V19h35v94h25V57h49v56h30V35h28v78h42V73h43v40h35V42h29v71h53V63h34v50h40V26h33v87h33V72h45v41h27V48h39v65h28V87h55v26h44v77H0z" fill="#061e11" /><path d="M0 151h143v-37h54v37h94v-46h43v46h96v-29h57v29h79v-41h46v41h95v-26h55v26h93v-47h42v47h100v-34h47v34h92v-49h40v49h101v-24h58v24h105v39H0z" fill="#04180e" /></svg>
       </section>
       <section className="auth-card">
         <div className="auth-tabs" role="tablist" aria-label="Account side">
