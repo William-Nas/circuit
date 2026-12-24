@@ -86,16 +86,40 @@ export async function POST(request: Request) {
       // Public sign-up creates client accounts only. Staff accounts are made by an administrator.
       if (name.length < 2) return fail("Enter your full name.");
       if (digits(phone).length < 7) return fail("Enter the WhatsApp number on your collection account.");
+      // Find an existing customer with the same email and phone; otherwise create one automatically.
       const { data: matches, error: lookupError } = await supabase
         .from("customers")
         .select("id, email, phone")
         .ilike("email", email);
       if (lookupError) return fail("Could not check the customer records. Try again.", 500);
-      const customer = (matches ?? []).find(
+      let existingCustomer = (matches ?? []).find(
         (row) => digits(String((row as Record<string, unknown>).phone ?? "")) === digits(phone),
       ) as Record<string, unknown> | undefined;
-      if (!customer) {
-        return fail("No customer account matches this email and WhatsApp number. Contact CIRCUIT staff.");
+      if (!existingCustomer) {
+        let newId = "";
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const candidate = `CUS-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+          const { data: clash } = await supabase.from("customers").select("id").eq("id", candidate).maybeSingle();
+          if (!clash) { newId = candidate; break; }
+        }
+        if (!newId) return fail("Could not create the customer record. Try again.", 500);
+        const { data: createdCustomer, error: createCustomerError } = await supabase
+          .from("customers")
+          .insert({
+            id: newId,
+            name: name.trim(),
+            area: "Central Area",
+            type: "Residential",
+            phone: phone.trim(),
+            email,
+            status: "Active",
+          })
+          .select("id")
+          .single();
+        if (createCustomerError || !createdCustomer) {
+          return fail("Could not create the customer record. Try again.", 500);
+        }
+        existingCustomer = createdCustomer as Record<string, unknown>;
       }
       const { data, error } = await supabase.auth.admin.createUser({
         email,
@@ -200,17 +224,40 @@ export async function POST(request: Request) {
         if (portalResolved === "staff") {
           return fail("No staff account found for this Google email. Contact an administrator.");
         }
-        // Client: require a matching customer record.
+        // Client: reuse a matching customer record or create one automatically.
         const { data: matches, error: lookupError } = await supabase
           .from("customers")
           .select("id, email, phone, name")
           .ilike("email", googleUser.email);
         if (lookupError) return fail("Could not check customer records. Try again.", 500);
-        const customer = (matches ?? [])[0] as Record<string, unknown> | undefined;
+        let customer = (matches ?? [])[0] as Record<string, unknown> | undefined;
+        const displayName = googleUser.name || String(customer?.name ?? "").trim() || googleUser.email.split("@")[0];
         if (!customer) {
-          return fail("No customer account matches this Google email. Contact CIRCUIT staff.");
+          let newId = "";
+          for (let attempt = 0; attempt < 10; attempt++) {
+            const candidate = `CUS-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+            const { data: clash } = await supabase.from("customers").select("id").eq("id", candidate).maybeSingle();
+            if (!clash) { newId = candidate; break; }
+          }
+          if (!newId) return fail("Could not create the customer record. Try again.", 500);
+          const { data: createdCustomer, error: createCustomerError } = await supabase
+            .from("customers")
+            .insert({
+              id: newId,
+              name: displayName,
+              area: "Central Area",
+              type: "Residential",
+              phone: "",
+              email: googleUser.email,
+              status: "Active",
+            })
+            .select("id, name")
+            .single();
+          if (createCustomerError || !createdCustomer) {
+            return fail("Could not create the customer record. Try again.", 500);
+          }
+          customer = createdCustomer as Record<string, unknown>;
         }
-        const displayName = googleUser.name || String(customer.name ?? "").trim() || googleUser.email.split("@")[0];
         const { data, error } = await supabase.auth.admin.createUser({
           email: googleUser.email,
           password: `G-${googleUser.sub}-${Date.now()}`,
