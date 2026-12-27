@@ -830,3 +830,92 @@ td strong { color: var(--text); font-size: 10px; font-weight: 650; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .auth-google .google-button-host { display: flex; justify-content: center; min-height: 40px; }
 .auth-hint { margin: 0; text-align: center; color: var(--muted); font-size: 11px; }
+
+/* Glass dashboard layer */
+.app-shell { position: relative; z-index: 1; }
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(95px);
+  opacity: .24;
+  pointer-events: none;
+  z-index: 0;
+}
+body::before { width: 430px; height: 430px; background: var(--gold-glow); top: -180px; left: 24%; }
+body::after { width: 390px; height: 390px; background: var(--emerald-glow); right: -120px; top: 38%; }
+[data-theme="dark"] body::before,
+[data-theme="dark"] body::after { opacity: .34; }
+
+.sidebar,
+.stat-card,
+.panel,
+.modal,
+.modal-wide,
+.template-option,
+.whatsapp-business,
+.phone-preview,
+.phone-top,
+.phone-chat,
+.phone-compose,
+.filter-search,
+.filter-button,
+.date-picker,
+.select-button,
+.route-card,
+.help-card {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.sidebar {
+  background: color-mix(in srgb, var(--sidebar) 76%, transparent);
+  border-right-color: color-mix(in srgb, #ffffff 12%, transparent);
+  box-shadow: 14px 0 40px rgba(0, 0, 0, .16), inset 1px 0 0 rgba(255, 255, 255, .06);
+}
+
+.topbar {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.stat-card,
+.panel,
+.modal,
+.whatsapp-business,
+.phone-preview {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-color: color-mix(in srgb, var(--line) 72%, transparent);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, .09), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+.template-option,
+.phone-top,
+.phone-chat,
+.phone-compose,
+.filter-search,
+.filter-button,
+.date-picker,
+.select-button,
+.route-card,
+.help-card {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.modal {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after { animation: none; }
+}
